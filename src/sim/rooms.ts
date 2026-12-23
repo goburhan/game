@@ -1,0 +1,137 @@
+import { ENEMIES } from '../data/enemies';
+import { GOD_IDS } from '../data/gods';
+import { REGIONS, type LayoutDef } from '../data/regions';
+import { TUNE } from '../data/tuning';
+import type { Rng } from './rng';
+import type { Arena, Door, EnemyKind, GodId, RewardKind } from './types';
+
+export function buildArena(def: LayoutDef, region: number, layout: number): Arena {
+  const poly = def.poly;
+  const edges: Arena['edges'] = [];
+  let w = 0, h = 0;
+  for (let i = 0; i < poly.length; i++) {
+    const a = poly[i]!, b = poly[(i + 1) % poly.length]!;
+    const dx = b[0] - a[0], dy = b[1] - a[1], l = Math.hypot(dx, dy) || 1;
+    // köşeler saat yönünde; içe bakan dik
+    edges.push({ x: a[0], y: a[1], nx: -dy / l, ny: dx / l });
+    w = Math.max(w, Math.abs(a[0]) * 2); h = Math.max(h, Math.abs(a[1]) * 2);
+  }
+  const c = (l: [number, number, number][]) => l.map(([x, y, r]) => ({ x, y, r }));
+  return { w, h, poly, edges, pillars: c(def.pillars), pits: c(def.pits), vents: c(def.vents), region, layout };
+}
+
+export function edgeDist(a: Arena, x: number, y: number): number {
+  let d = Infinity;
+  for (const e of a.edges) d = Math.min(d, (x - e.x) * e.nx + (y - e.y) * e.ny);
+  return d;
+}
+
+/** Daireyi arena içinde tutar. Duvara veya sütuna değdiyse true döner. */
+export function collide(a: Arena, o: { x: number; y: number }, r: number, pits: boolean): boolean {
+  let hit = false;
+  for (const c of a.pillars) {
+    const dx = o.x - c.x, dy = o.y - c.y, d = Math.hypot(dx, dy), m = c.r + r;
+    if (d < m) { const k = d || 1; o.x = c.x + ((dx || 1) / k) * m; o.y = c.y + (dy / k) * m; hit = true; }
+  }
+  if (pits) for (const c of a.pits) {
+    const dx = o.x - c.x, dy = o.y - c.y, d = Math.hypot(dx, dy), m = c.r + r * 0.4;
+    if (d < m) { const k = d || 1; o.x = c.x + ((dx || 1) / k) * m; o.y = c.y + (dy / k) * m; }
+  }
+  for (let k = 0; k < 2; k++) for (const e of a.edges) {
+    const d = (o.x - e.x) * e.nx + (o.y - e.y) * e.ny;
+    if (d < r) { o.x += e.nx * (r - d); o.y += e.ny * (r - d); hit = true; }
+  }
+  return hit;
+}
+
+export const inPit = (a: Arena, x: number, y: number): boolean => a.pits.some((c) => Math.hypot(x - c.x, y - c.y) < c.r);
+
+export function freeSpot(a: Arena, rng: Rng, px: number, py: number, minD: number, maxD = 460): { x: number; y: number } {
+  let best = { x: 0, y: 0 }, bestScore = -Infinity;
+  for (let i = 0; i < 24; i++) {
+    const x = rng.range(-a.w / 2, a.w / 2), y = rng.range(-a.h / 2, a.h / 2);
+    if (edgeDist(a, x, y) < 40 || a.pits.some((c) => Math.hypot(x - c.x, y - c.y) < c.r + 24) || a.pillars.some((c) => Math.hypot(x - c.x, y - c.y) < c.r + 28)) continue;
+    const d = Math.hypot(x - px, y - py);
+    if (d >= minD && d <= maxD) return { x, y };
+    const s = -Math.abs(d - (minD + maxD) / 2);
+    if (s > bestScore) { bestScore = s; best = { x, y }; }
+  }
+  return best;
+}
+
+export const regionOf = (n: number): number => Math.floor((n - 1) / 6);
+export const indexOf = (n: number): number => (n - 1) % 6;
+
+export function enemyCount(n: number): number {
+  return Math.round(TUNE.count.from + ((TUNE.count.to - TUNE.count.from) * (n - 1)) / 16);
+}
+
+/** Odanın dalgaları. Her dalga düşman türü listesidir. */
+export function buildWaves(rng: Rng, n: number): EnemyKind[][] {
+  const reg = REGIONS[regionOf(n)]!, idx = indexOf(n);
+  const pool = reg.rooms[idx]!;
+  const total = enemyCount(n);
+  const waves = n === 1 ? 2 : total > 11 ? 3 : 2;
+  const out: EnemyKind[][] = [];
+  let used = 0;
+  for (let k = 0; k < waves; k++) {
+    const want = Math.round((total * (k + 1)) / waves) - used;
+    const wave: EnemyKind[] = [];
+    let left = want;
+    // tanıtılan tür ilk dalgada tek başına ya da çift gelir
+    if (k === 0) { const f = pool[0]!; const c = ENEMIES[f].pack ?? 1; for (let j = 0; j < c; j++) wave.push(f); left -= c === 1 ? 1 : 2; }
+    let guard = 0;
+    while (left > 0 && guard++ < 60) {
+      const kind = rng.pick(pool), def = ENEMIES[kind];
+      if ((kind === 'davulcu' || kind === 'yarik' || kind === 'balbal') && wave.filter((x) => x === kind).length >= 2) continue;
+      if (kind === 'davulcu' && wave.includes('davulcu')) continue;
+      if (def.pack) { for (let j = 0; j < def.pack; j++) wave.push(kind); left -= 2; } else { wave.push(kind); left -= 1; }
+    }
+    used += want;
+    out.push(wave);
+  }
+  return out;
+}
+
+export function rollGods(rng: Rng): GodId[] { return rng.shuffle([...GOD_IDS]).slice(0, 4); }
+
+export interface DoorCtx {
+  gods: GodId[]; owned: Record<GodId, number>; charmTaken: boolean; hpRatio: number; bargains: number; cile: number;
+}
+
+/** Bir sonraki oda için kapılar. En az biri her zaman tanrı lütfudur. */
+export function rollDoors(rng: Rng, nextRoom: number, c: DoorCtx): { reward: RewardKind; god: GodId | null }[] {
+  const idx = indexOf(nextRoom), region = regionOf(nextRoom);
+  const pickGod = (not: GodId[]): GodId => {
+    const l = c.gods.filter((g) => !not.includes(g));
+    return rng.weighted(l.length ? l : c.gods, (g) => (c.owned[g] > 0 ? TUNE.godBias : 1));
+  };
+  const first = pickGod([]);
+  const doors: { reward: RewardKind; god: GodId | null }[] = [{ reward: 'boon', god: first }];
+  const used: GodId[] = [first];
+  const n = rng.chance(0.55) ? 3 : 2;
+  const wantCharm = region < 2 && !c.charmTaken && idx >= 1 && (idx >= 4 || rng.chance(0.4));
+  if (wantCharm) doors.push({ reward: 'charm', god: null });
+  while (doors.length < n) {
+    const has = (k: RewardKind) => doors.some((d) => d.reward === k);
+    const opts: [RewardKind, number][] = [
+      ['boon', doors.filter((d) => d.reward === 'boon').length > 1 ? 0 : 46],
+      ['elite', nextRoom < 3 || has('elite') ? 0 : 16 + (c.cile === 1 || c.cile === 5 ? 14 : 0)],
+      ['bargain', nextRoom < 4 || has('bargain') || c.bargains >= 4 ? 0 : 16],
+      ['heal', has('heal') || c.hpRatio > 0.95 ? 0 : c.hpRatio < 0.5 ? 26 : 10],
+      ['ember', has('ember') ? 0 : 12],
+    ];
+    const kind = rng.weighted(opts, (o) => o[1])[0];
+    const god = kind === 'boon' || kind === 'elite' ? pickGod(used) : null;
+    if (god) used.push(god);
+    doors.push({ reward: kind, god });
+  }
+  return rng.shuffle(doors);
+}
+
+export function placeDoors(a: Arena, list: { reward: RewardKind; god: GodId | null }[], to: Door['to']): Door[] {
+  const topY = -a.h / 2 + 30;
+  const half = Math.max(...a.poly.filter((p) => p[1] < -a.h / 2 + 1).map((p) => p[0]));
+  const span = Math.min(150, (half * 2 - 40) / Math.max(1, list.length - 1 || 1));
+  return list.map((d, i) => ({ x: (i - (list.length - 1) / 2) * span, y: topY, reward: d.reward, god: d.god, to }));
+}
