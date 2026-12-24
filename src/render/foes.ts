@@ -152,11 +152,35 @@ export function flakes(c: Ctx, x: number, y: number, n: number): void {
 }
 
 // ───────── Patronlar
+/** Tepegöz’ün gözünün kafa parçasındaki yeri. */
+const T_EYE = { x: 5, y: -42 };
 const B = {
-  tBody: () => part('tb', 170, 150, 85, 118, (c) => { ink(c, 'M-44 10C-66-14-70-60-52-86C-34-108 34-108 52-86C70-60 66-14 44 10C26 20-26 20-44 10Z', '#8a5040', '#2a1216', '#ffcf9a', -100, 16, 4, 3); line(c, 'M-40-6C-14 8 14 8 40-6', '#ffb45a', 5); c.fillStyle = '#ffb45a'; for (let i = -3; i < 4; i++) { c.beginPath(); c.moveTo(i * 11 - 5, -10 - Math.abs(i)); c.lineTo(i * 11 + 5, -10 - Math.abs(i)); c.lineTo(i * 11, -22 - Math.abs(i)); c.fill(); } line(c, 'M-30-58c8 10 18 10 24 2M30-58c-8 10-18 10-24 2', 'rgba(20,8,10,.7)', 4); line(c, 'M-46-70l14 10M46-70l-14 10M-50-54l12 7M50-54l-12 7', '#f7dfc0', 3); }),
-  tHead: () => part('th', 124, 118, 62, 92, (c) => { ink(c, 'M-10-56C-12-72-4-84 8-90C6-78 12-66 12-56Z', '#fbeed6', '#a88868', '#ffffff', -90, -56, 3); ink(c, 'M-38-18C-42-48-22-62 0-62S42-48 38-18C36 4 22 16 0 16S-36 4-38-18Z', '#a0604a', '#3c1a1c', '#ffdcb0', -62, 16, 4, 3); ink(c, 'M-40-26C-52-30-54-16-40-10ZM40-26C52-30 54-16 40-10Z', '#a0604a', '#3c1a1c', '#ffdcb0', -30, -8, 3); line(c, 'M-18 4C-8 10 8 10 18 4', INK, 5); c.fillStyle = '#fff3dc'; for (const k of [-12, 10]) { c.beginPath(); c.moveTo(k - 3, 6); c.lineTo(k + 5, 6); c.lineTo(k + 1, -5); c.fill(); } }),
-  tArm: () => part('ta', 120, 66, 22, 33, (c) => { ink(c, 'M-12-14C14-24 40-20 58-18C74-26 92-16 92 0S74 26 58 18C40 20 14 24-12 14C-18 6-18-6-12-14Z', '#8f5442', '#2e1418', '#ffcf9a', -24, 24, 4, 3); line(c, 'M34-18v36M42-19v38', '#ffb45a', 3); line(c, 'M74-14c8 2 12 6 12 12M72 0h14', INK, 3); }),
-  tLeg: () => part('tl', 48, 54, 24, 10, (c) => { ink(c, 'M-14-6H14L18 34C6 40-12 40-20 34Z', '#6a3a32', '#1e0e12', '#e0a880', -6, 36, 3.6); line(c, 'M-10 30v5M-2 31v5M6 31v5', '#f7dfc0', 3); }),
+  tBody: () => part('tb', 170, 150, 85, 118, (c) => {
+    ink(c, 'M-44 10C-66-14-70-60-52-86C-34-108 34-108 52-86C70-60 66-14 44 10C26 20-26 20-44 10Z', '#4a4058', '#140d1a', '#d8c2e6', -100, 16, 4, 3);
+    c.fillStyle = '#b06c50'; c.beginPath(); c.moveTo(-24, -99); c.quadraticCurveTo(0, -62, 24, -99); c.closePath(); c.fill(); line(c, 'M-25-98Q0-60 25-98', '#ffb45a', 3.4);
+    line(c, 'M-40-6C-14 8 14 8 40-6', '#ffb45a', 5); c.fillStyle = '#ffb45a'; for (let i = -3; i < 4; i++) { c.beginPath(); c.moveTo(i * 11 - 5, -10 - Math.abs(i)); c.lineTo(i * 11 + 5, -10 - Math.abs(i)); c.lineTo(i * 11, -22 - Math.abs(i)); c.fill(); }
+    line(c, 'M-46-34C-30-26-18-24-8-26M46-34C30-26 18-24 8-26', 'rgba(8,4,12,.6)', 3.4); line(c, 'M-50-72l12 8M50-72l-12 8M-54-56l11 6M54-56l-11 6', '#f7dfc0', 3);
+  }),
+  /** Sağa dönük dörtte üç yüz: kısa koyu saç, kalın kaş, bıyık ve gür sakal. Göz ayrı çizilir (bkz. T_EYE). */
+  tHead: () => part('th', 134, 188, 67, 144, (c) => {
+    ink(c, 'M-8-98C-10-116-2-130 12-138C9-124 16-112 14-98Z', '#fbeed6', '#a88868', '#ffffff', -138, -98, 3);
+    ink(c, 'M-37-46C-50-58-60-42-52-26C-48-16-40-16-36-22Z', '#d8946e', '#8a4a38', '#ffdcb8', -54, -16, 3); line(c, 'M-43-44C-50-44-50-32-44-28', 'rgba(70,24,20,.75)', 2.6);
+    ink(c, 'M-40-46C-42-80-24-94 2-94S45-78 44-48C46-20 40 4 27 17C14 27-10 27-21 17C-36 4-40-18-40-46Z', '#e8a67e', '#a86048', '#ffe6c6', -94, 30, 4, 3);
+    c.fillStyle = 'rgba(120,52,44,.42)'; c.beginPath(); c.ellipse(T_EYE.x, T_EYE.y + 1, 29, 23, 0, 0, 6.284); c.fill(); line(c, 'M-17-24C-6-14 16-14 27-24', 'rgba(110,46,40,.6)', 2.6);
+    ink(c, 'M-39-38C-42-8-36 14-21 25C-8 34 18 34 29 24C40 13 46-6 44-28C41-14 38-6 32-3C24-9 0-10-7-3C-18 1-27-10-32-38Z', '#4a3024', '#170d0d', '#a87a58', -50, 38, 2.6, 2.4);
+    line(c, 'M-34-8l4 9M-28 6l5 8M-17 15l4 8M-3 20l2 8M12 21v8M25 17l-2 7M35 6l-3 8M-36-24l3 8', 'rgba(150,104,74,.6)', 1.8);
+    c.fillStyle = '#2a0c10'; c.beginPath(); c.ellipse(14, 9, 14, 5.4, 0, 0, 6.284); c.fill(); line(c, 'M4 13.4C10 16.4 19 16.4 25 13.4', '#c87a68', 3.2);
+    c.fillStyle = '#fff3dc'; for (const k of [4, 21]) { c.beginPath(); c.moveTo(k - 2.6, 13); c.lineTo(k + 4.6, 13); c.lineTo(k + 1, 3); c.fill(); }
+    ink(c, 'M-9 7C-4-6 8-9 14-4C20-9 33-6 38 6C30 3 21 6 14 3C7 6-1 4-9 7Z', '#5a3c2c', '#241412', '#b58562', -9, 7, 1.6, 1.4);
+    ink(c, 'M9-22C4-14 1-8 7-6C11-3 19-3 23-6C29-8 26-14 20-22Z', '#eaa880', '#b86e52', '#ffe6c6', -22, -3, 0.1, 1.6); line(c, 'M5-13C1-8 4-4 9-6M24-13C28-8 25-4 20-6', 'rgba(96,36,32,.85)', 2.4);
+    // yanlar kısa kesim, tepe öne ve yana taranmış
+    const fade = c.createLinearGradient(0, -78, 0, -26); fade.addColorStop(0, '#33221b'); fade.addColorStop(0.55, 'rgba(60,38,30,.75)'); fade.addColorStop(1, 'rgba(52,33,26,.95)'); c.fillStyle = fade; c.fill(new Path2D('M-40-66C-43-50-42-38-39-26L-31-26C-31-42-28-58-24-74Z'));
+    ink(c, 'M-41-62C-47-84-38-104-14-108C-2-116 30-113 42-97C49-90 48-80 44-71C40-80 33-84 24-82C16-90-2-88-10-83C-20-84-26-78-28-69C-32-69-37-66-41-62Z', '#573d2f', '#1c1111', '#b89070', -114, -64, 3.2, 2.6);
+    line(c, 'M-34-76C-30-90-20-98-8-101M-22-82C-14-93 0-99 14-101M-4-88C6-97 18-100 30-98M18-86C26-92 34-93 41-89', 'rgba(172,128,96,.6)', 2);
+    ink(c, 'M-24-60C-19-73-4-76 5-69C14-76 30-74 37-61C28-66 15-66 5-62C-5-66-15-65-24-60Z', '#3e281f', '#1a0f0e', '#8a6048', -76, -60, 1.6, 1.2);
+  }),
+  tArm: () => part('ta', 120, 66, 22, 33, (c) => { ink(c, 'M-12-14C14-24 40-20 58-18C74-26 92-16 92 0S74 26 58 18C40 20 14 24-12 14C-18 6-18-6-12-14Z', '#e09c76', '#7a3e30', '#ffe6c6', -24, 24, 4, 3); line(c, 'M34-18v36M42-19v38', '#ffb45a', 3); line(c, 'M74-14c8 2 12 6 12 12M72 0h14', INK, 3); }),
+  tLeg: () => part('tl', 48, 54, 24, 10, (c) => { ink(c, 'M-14-6H14L18 34C6 40-12 40-20 34Z', '#4a3c50', '#140d1a', '#c8b0d4', -6, 36, 3.6); line(c, 'M-10 30v5M-2 31v5M6 31v5', '#f7dfc0', 3); }),
   yBody: () => part('ybd', 250, 170, 125, 126, (c) => { ink(c, 'M-74-40C-104-76-116-100-112-118C-92-104-70-84-46-66ZM74-40C104-76 116-100 112-118C92-104 70-84 46-66Z', '#2c6a52', '#0c2a2a', '#c8ffb0', -118, -40, 4, 3); ink(c, 'M-76 14C-100-20-66-70 0-72S100-20 76 14C50 34-50 34-76 14Z', '#3f8a5c', '#0d2c2c', '#d6ffb8', -72, 28, 4.4, 3); line(c, 'M-50 8C-20 22 20 22 50 8M-56-8C-20 8 20 8 56-8M-46-26C-16-12 16-12 46-26', '#e8c46a', 3.4); c.fillStyle = '#e8c46a'; for (let i = -3; i < 4; i++) { c.beginPath(); c.moveTo(i * 17 - 6, -52 + Math.abs(i) * 6); c.lineTo(i * 17 + 6, -52 + Math.abs(i) * 6); c.lineTo(i * 17, -72 + Math.abs(i) * 6); c.fill(); } }),
   yHead: () => part('yhd', 78, 58, 20, 30, (c) => { ink(c, 'M-6-10C-14-18-16-24-12-26C-4-22 4-20 10-14Z', '#fbeed6', '#a88868', '#ffffff', -26, -10, 2.2); ink(c, 'M-12-8C-2-20 18-18 30-10C44-8 50-2 46 4L22 4C12 14-6 14-12 6Z', '#57a86a', '#14403a', '#e4ffc8', -18, 12, 3); eye(c, 12, -7, 3.4, '#ffd23f'); c.fillStyle = '#fff'; for (let i = 0; i < 4; i++) { c.beginPath(); c.moveTo(24 + i * 6, 3); c.lineTo(28 + i * 6, 3); c.lineTo(26 + i * 6, 9); c.fill(); } }),
   yJaw: () => part('yjw', 56, 30, 10, 8, (c) => { ink(c, 'M-6-2C6 4 24 2 38 0C34 10 14 14 0 10Z', '#3a7a58', '#0f3030', '#c8ffb0', -4, 12, 2.6); }),
@@ -187,9 +211,10 @@ export function drawBoss(c: Ctx, e: Enemy, x: number, y0: number, t: number, px:
     if (e.state !== 'grab') { put(c, B.tArm(), -44, by - 46, armA(-1), 1, -1, fl); put(c, B.tArm(), 44, by - 46, armA(1), 1, 1, fl); }
     put(c, B.tBody(), 0, by, st * 0.04 + (e.state === 'charge' ? face * 0.2 : 0), 1, 1, fl);
     const hy = by - 86 + (tired ? 12 : 0) + Math.sin(t * 2) * 1.5;
-    put(c, B.tHead(), face * 7, hy, face * 0.05 + (tired ? Math.sin(t * 3) * 0.1 : 0), 1, 1, fl);
+    const hr = face * 0.05 + (tired ? Math.sin(t * 3) * 0.1 : 0), ex0 = T_EYE.x * face;
+    put(c, B.tHead(), face * 4, hy, hr, face, 1, fl);
     const dx = px - x, dy = py - y0, l = Math.hypot(dx, dy) || 1;
-    eyeBall(c, face * 7, hy - 26, tired || e.state === 'gaze' ? 1 : 0.05 + 0.16 * Math.max(0, Math.sin(t * 0.9)), dx / l, dy / l, t);
+    eyeBall(c, face * 4 + ex0 * Math.cos(hr) - T_EYE.y * Math.sin(hr), hy + ex0 * Math.sin(hr) + T_EYE.y * Math.cos(hr), tired || e.state === 'gaze' ? 1 : 0.05 + 0.16 * Math.max(0, Math.sin(t * 0.9)), dx / l, dy / l, t);
     if (e.state === 'grab') { const a = Math.atan2(Math.sin(e.ang) * SQ, Math.cos(e.ang)), ex = k < 0.9 ? 0.75 : 2.6; put(c, B.tArm(), -44 * face, by - 46, face > 0 ? Math.PI - 1.1 : 1.1, 1, -face, fl); put(c, B.tArm(), Math.cos(a) * 24, by - 40 + Math.sin(a) * 18, a, ex, Math.cos(a) < 0 ? -1.15 : 1.15, fl); }
   } else if (e.kind === 'yelbegen') {
     const br = Math.sin(t * 2) * 0.02;

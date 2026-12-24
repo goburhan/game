@@ -105,6 +105,6 @@ export class Menus {
   }
 }
 function foePic(cv: HTMLCanvasElement, k: EnemyKind): void {
-  const c = cv.getContext('2d')!; const big = k === 'yelbegen' ? 0.52 : k === 'tepegoz' ? 0.72 : k === 'erlik' ? 0.72 : k === 'kuzgun' ? 2 : 1.35; c.setTransform(big, 0, 0, big, 75, k === 'yelbegen' ? 134 : 136); const e = sampleFoe(k);
+  const c = cv.getContext('2d')!; const big = k === 'yelbegen' ? 0.52 : k === 'tepegoz' ? 0.52 : k === 'erlik' ? 0.72 : k === 'kuzgun' ? 2 : 1.35; c.setTransform(big, 0, 0, big, 75, k === 'yelbegen' ? 134 : 136); const e = sampleFoe(k);
   if (k === 'golge') { const s = yulaState(); s.look = LOOK_SHADE; s.face = 0.9; const cp = new Cape(); for (let i = 0; i < 30; i++) cp.update(0, -42, 1, 0.03, 1); drawYula(c, s, cp); } else if (BOSS_LINES[k]) { e.r = ENEMIES[k].r; drawBoss(c, e, 0, 0, 1.2, 60, 90); } else { e.r = ENEMIES[k].r; e.flying = !!ENEMIES[k].flying; drawFoe(c, e, 0, 0, 1.2); }
 }

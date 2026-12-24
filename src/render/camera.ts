@@ -22,6 +22,8 @@ export class Camera {
     x -= x * 0.2; y -= y * 0.12;
     const mx = this.h > this.w ? 88 : 120;
     x = Math.max(p.x - mx, Math.min(p.x + mx, x)); y = Math.max(p.y - 120, Math.min(p.y + 110, y));
+    // yatay ekranda patronun yüzü can çubuğunun altında kalmasın
+    if (this.w > this.h && w.boss?.alive && w.phase === 'fight') y -= 95 * Math.max(0, Math.min(1, (p.y + 60 - w.boss.y) / 100));
     if (w.phase === 'bossIntro' && w.boss && w.phaseT > 0.25 && w.phaseT < 2) { x = p.x * 0.3 + w.boss.x * 0.7; y = this.h > this.w ? p.y * 0.25 + w.boss.y * 0.75 : w.boss.y - 40; }
     return [x, y];
   }
