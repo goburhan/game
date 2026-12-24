@@ -5,17 +5,19 @@ export const TUNE = {
   squash: 0.78, // dünyanın y ekseninin ekrandaki basıklığı
   viewShort: 460, // kısa kenarın gösterdiği dünya birimi
   player: {
-    hp: 100, speed: 230, r: 14, crit: 0.05, critMult: 2, iframes: 0.6,
-    dashDist: 150, dashTime: 0.18, dashCharges: 2, dashRecharge: 0.9,
+    hp: 100, speed: 264, r: 14, crit: 0.05, critMult: 2, iframes: 0.6,
+    dashDist: 168, dashTime: 0.155, dashCharges: 2, dashRecharge: 0.68,
+    /** bütün saldırıların taban hız çarpanı */ haste: 0.2,
     buffer: 0.14, aimCone: (100 * Math.PI) / 180, comboReset: 0.5, comboWindow: 1.7,
   },
   perfect: { window: 0.12, slow: 0.35, slowScale: 0.3, mult: 2 },
-  hitstop: { light: 0.04, heavy: 0.09, boss: 0.25, budget: 0.13, regen: 0.26 },
+  hitstop: { light: 0.022, heavy: 0.055, boss: 0.25, budget: 0.09, regen: 0.18 },
   flash: 0.06,
   lastKill: { slow: 0.5, scale: 0.28 },
   numbers: { merge: 0.55 },
   minTelegraph: 0.45,
-  maxAttackers: 3,
+  /** Aynı anda saldırabilen düşman: koşu ilerledikçe artar. */
+  attackers: { from: 4, every: 5, max: 7, bossAdds: 2 },
   burn: { dps: 4, dur: 3, cap: 8, tick: 0.5 },
   chill: { need: 5, freeze: 1.2, immune: 3, vuln: 1.3, dur: 4, bossSlow: 0.25, bossDur: 2 },
   shock: { dur: 4 },
@@ -23,8 +25,15 @@ export const TUNE = {
   ult: { dmg: 70, r: 270, perRoom: 0.52, perBoss: 1.5 },
   suret: { need: 5, dur: 8, scale: 1.28 },
   fx: { perStep: 60, maxDepth: 2 },
-  scale: { hp: 0.16, dmg: 0.05 },
-  count: { from: 6, to: 18 },
+  scale: { hp: 0.16, dmg: 0.045 },
+  count: { from: 22, to: 64 },
+  wave: { min: 3, alive: 34, next: 0.8, patience: 7, gap: 0.7 },
+  /** Kıyım: üst üste öldürmeler hız verir. */
+  streak: { window: 2.4, full: 25, atk: 0.16, move: 0.1, steps: [10, 20, 35, 55, 80] },
+  /** Can damlası: ölenlerden düşer, yaklaşınca kendiliğinden gelir. */
+  drop: { chance: 0.075, heal: 4, elite: 9, life: 9, pull: 105, max: 14 },
+  /** Patronun yanına yerden çıkan sürü. */
+  bossAdds: { every: 9, n: 4, cap: 8 },
   rarity: { mult: [1, 1.3, 1.7, 2.2], chance: [0.6, 0.27, 0.1, 0.03], pity: 3 },
   level2: 1.4,
   godBias: 1.6,
@@ -35,5 +44,5 @@ export const TUNE = {
   meta: { base: 12, perRoom: 3, perBoss: 15, win: 60 },
   elite: { hp: 3, dmg: 1.15 },
   /** Patron canı = tablo canı × bu. 50–90 sn'lik savaş hedefini tutturur. */
-  bossHp: { tepegoz: 3.2, yelbegen: 3.4, erlik: 3.2 } as Record<string, number>,
+  bossHp: { tepegoz: 4.2, yelbegen: 3.7, erlik: 4.1 } as Record<string, number>,
 } as const;

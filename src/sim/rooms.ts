@@ -67,11 +67,16 @@ export function enemyCount(n: number): number {
 }
 
 /** Odanın dalgaları. Her dalga düşman türü listesidir. */
+const CAP: Partial<Record<EnemyKind, number>> = { davulcu: 1, yarik: 2, balbal: 2, boynuzlu: 3, albasti: 3, kozcu: 3 };
+/** Kalabalığı taşıyan ucuz türler. */
+const FODDER: EnemyKind[] = ['kormos', 'cor', 'hortlak', 'kuzgun'];
+export const attackerCap = (n: number): number => Math.min(TUNE.attackers.max, TUNE.attackers.from + Math.floor((n - 1) / TUNE.attackers.every));
+
 export function buildWaves(rng: Rng, n: number): EnemyKind[][] {
   const reg = REGIONS[regionOf(n)]!, idx = indexOf(n);
   const pool = reg.rooms[idx]!;
   const total = enemyCount(n);
-  const waves = n === 1 ? 2 : total > 11 ? 3 : 2;
+  const waves = TUNE.wave.min + regionOf(n);
   const out: EnemyKind[][] = [];
   let used = 0;
   for (let k = 0; k < waves; k++) {
@@ -79,13 +84,12 @@ export function buildWaves(rng: Rng, n: number): EnemyKind[][] {
     const wave: EnemyKind[] = [];
     let left = want;
     // tanıtılan tür ilk dalgada tek başına ya da çift gelir
-    if (k === 0) { const f = pool[0]!; const c = ENEMIES[f].pack ?? 1; for (let j = 0; j < c; j++) wave.push(f); left -= c === 1 ? 1 : 2; }
-    let guard = 0;
-    while (left > 0 && guard++ < 60) {
-      const kind = rng.pick(pool), def = ENEMIES[kind];
-      if ((kind === 'davulcu' || kind === 'yarik' || kind === 'balbal') && wave.filter((x) => x === kind).length >= 2) continue;
-      if (kind === 'davulcu' && wave.includes('davulcu')) continue;
-      if (def.pack) { for (let j = 0; j < def.pack; j++) wave.push(kind); left -= 2; } else { wave.push(kind); left -= 1; }
+    if (k === 0) { const f = pool[0]!, c = ENEMIES[f].pack ?? 1; for (let j = 0; j < c; j++) wave.push(f); left -= c; }
+    while (left > 0) {
+      const ok = pool.filter((x) => wave.filter((y) => y === x).length < (CAP[x] ?? 99) && (ENEMIES[x].pack ?? 1) <= left + 1);
+      const kind = ok.length ? rng.weighted(ok, (x) => (FODDER.includes(x) ? 1.6 : 1)) : 'kormos', c = ENEMIES[kind].pack ?? 1;
+      for (let j = 0; j < c; j++) wave.push(kind);
+      left -= c;
     }
     used += want;
     out.push(wave);

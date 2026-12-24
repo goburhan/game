@@ -8,6 +8,7 @@ import type { Enemy, GodId, Hazard, Proj, Zone } from '../sim/types';
 import type { World } from '../sim/world';
 import { drawGate, drawPillar, drawVoid, paintArena, type ArenaArt } from './arena';
 import { Camera } from './camera';
+import { Darkness, Gore, TORCH, drawDrop, drawEyes, drawTorch, torchSpots } from './dark';
 import { FOE_COLOR, drawBoss, drawFoe } from './foes';
 import { drawIcon } from './icons';
 import { Particles } from './particles';
@@ -34,6 +35,7 @@ export class Scene {
   private corpses: { e: Enemy; x: number; y: number; t: number }[] = [];
   private hurtA = 0; private list: { y: number; f: () => void }[] = [];
   bossAlt = false;
+  private dark: Darkness | null = null; private gore = new Gore(); private torches: { x: number; y: number }[] = [];
 
   constructor(private mini = false) { this.ps = new Particles(mini ? 70 : 400); }
   reset(): void { this.fx.length = 0; this.nums.length = 0; this.corpses.length = 0; this.ps.clear(); this.bossAlt = false; this.doorA = 0; this.deadT = 0; }
@@ -96,7 +98,7 @@ export class Scene {
       case 'ult': this.push('pillar', e.x, e.y, 0.55, god ?? '#9ff5ea', { r: 90 }); this.setFlash(god ?? '#9ff5ea', 0.35); cam.shake += 9; this.zoomT = 0.3; break;
       case 'suret': this.push('pillar', e.x, e.y, 0.9, god ?? '#ffffff', { r: 170 }); this.push('nova', e.x, e.y, 0.9, god ?? '#ffffff', { r: 420 }); this.setFlash(god ?? '#ffffff', 0.6); cam.shake += 13; break;
       case 'suretEnd': this.push('nova', e.x, e.y, 0.4, god ?? '#ffffff', { r: 90 }); break;
-      case 'enemySpawn': if (e.v > 0) this.push('pillar', e.x, e.y, Math.max(0.5, e.v + 0.15), e.s === 'kukla' ? '#8f7fe0' : FOE_COLOR[e.s] ?? '#ffffff', { r: e.flag ? 64 : 34 }); break;
+      case 'enemySpawn': if (e.v > 0) this.push('pillar', e.x, e.y, Math.max(0.5, e.v + 0.15), e.s === 'kukla' ? '#8f7fe0' : FOE_COLOR[e.s] ?? '#ffffff', { r: e.flag ? 64 : e.s === 'cor' ? 13 : 24 }); if (!this.mini && e.v > 0) for (let i = 0; i < 3; i++) this.ps.add('chunk', e.x, e.y, 4, Math.random() * 6.28, 40 + Math.random() * 70, 110 + Math.random() * 90, 0.6, 4, '#2a1a18', 620, 1); break;
       case 'hazard': { if (e.s === 'circle') { this.push('boom', e.x, e.y, 0.32, '#ff6a4a', { r: e.v }); cam.shake += e.heavy ? 4 : 2; } else if (e.s === 'cone') { const f = this.push('slash', e.x, e.y, 0.24, '#ff6a4a', { r: e.v, dir: e.dir, arc: e.x2, big: true, seed: 0 }); f.y = e.y; cam.shake += 1.5; } else if (e.s === 'line') this.push('rift', e.x, e.y, 0.26, '#ff6a4a', { r: e.v, dir: e.dir }); break; }
       case 'boonPicked': this.push('pillar', e.x, e.y, 0.8, this.powerColor(e.s), { r: 120 }); this.push('nova', e.x, e.y, 0.7, this.powerColor(e.s), { r: 300 }); this.setFlash(this.powerColor(e.s), 0.4); cam.shake += 6; break;
       case 'reward': this.push('nova', e.x, e.y, 0.5, god ?? REWARD_COLOR[e.s] ?? '#ffffff', { r: 110 }); break;
@@ -108,13 +110,16 @@ export class Scene {
       case 'throw': case 'recall': this.burst(e.x, e.y, 5, '#bff5ea', 240, 5, e.dir, 1); break;
       case 'lob': this.push('lob', e.x, e.y, e.v, '#ffffff', { x2: e.x2, y2: e.y2, s: e.s }); break;
       case 'fissure': this.push('fissure', e.x, e.y, 0.9, this.atkColor(w), { dir: e.dir }); break;
-      case 'drum': this.push('nova', e.x, e.y, 0.5, '#ffe9a8', { r: e.v }); break;
+      case 'drum': this.push('nova', e.x, e.y, 0.4, '#8a7038', { r: e.v }); break;
       case 'wallHit': cam.shake += e.heavy ? 14 : 6; for (let i = 0; i < 10; i++) this.ps.add('chunk', e.x, e.y, 20, Math.random() * 6.28, 90 + Math.random() * 150, 130, 0.6, 7, '#a08a90', 700, 1); break;
       case 'headFall': cam.shake += 9; this.burst(e.x, e.y - 40, 24, '#c8ffb0', 380, 8); this.push('boom', e.x, e.y - 60, 0.4, '#c8ffb0', { r: 90 }); break;
       case 'death': this.zoomT = 9; this.setFlash('#ff8a7a', 0.5); cam.shake += 14; this.deadT = 0.001; break;
       case 'revive': this.push('pillar', e.x, e.y, 1, e.s === 'anka' ? '#ff9a2e' : '#9dff9a', { r: 180 }); this.setFlash('#fff2c0', 0.7); break;
       case 'reflect': this.push('nova', e.x, e.y, 0.25, '#ffe9a8', { r: 60 }); break;
-      case 'roomStart': this.reset(); break;
+      case 'roomStart': this.reset(); if (!this.mini) this.gore.reset(w.arena); break;
+      case 'split': this.push('puff', e.x, e.y, 0.3, '#a8ff6a', { r: 46 }); this.burst(e.x, e.y, 8, '#9fc070', 240, 6); break;
+      case 'streak': this.push('nova', e.x, e.y, 0.5, '#ff4a38', { r: 120 + Math.min(200, e.v * 3) }); this.setFlash('#ff3a2a', 0.16); cam.shake += 4; break;
+      case 'dropTaken': this.push('puff', e.x, e.y, 0.25, '#ff2a3a', { r: 44 }); break;
       case 'egg': this.push('puff', e.x, e.y, 0.3, '#d6f4ff', { r: 30 }); break;
       default: break;
     }
@@ -129,7 +134,8 @@ export class Scene {
     this.nums.push({ x: e.x + (Math.random() - 0.5) * 14, y: e.y, v: e.v, t: 0, id: e.id, crit: e.flag, color: c, pop: 1, big: e.heavy });
   }
   private death(w: World, e: GameEvent): void {
-    const col = FOE_COLOR[e.s] ?? '#ffffff', ice = e.x2 > 0, n = e.heavy ? 26 : e.s === 'kuzgun' ? 4 : 9;
+    if (!this.mini && e.s !== 'kukla') { const ash = e.s === 'balbal' || e.s === 'kozcu', shade = e.s === 'golge' || e.s === 'ikiz'; this.gore.splat(e.x, e.y, e.v * (e.heavy ? 2.2 : 1.25), e.dir, shade ? '#1a0a26' : ash ? '#1c1816' : e.s === 'hortlak' ? '#2c3010' : '#4a060c', !shade && e.s !== 'kuzgun' && (e.s !== 'cor' || Math.random() < 0.3)); if (!ash && !shade) for (let i = 0; i < (e.s === 'cor' || e.s === 'kuzgun' ? 3 : 7); i++) this.ps.add('chunk', e.x, e.y, 20, e.dir + (Math.random() - 0.5) * 2, 80 + Math.random() * 260, 60 + Math.random() * 160, 0.45, 3 + Math.random() * 3, '#8a0c16', 760, 1); }
+    const col = FOE_COLOR[e.s] ?? '#ffffff', ice = e.x2 > 0, n = e.heavy ? 26 : e.s === 'kuzgun' || e.s === 'cor' ? 3 : 8;
     for (let i = 0; i < n; i++) this.ps.add('chunk', e.x, e.y, 14 + Math.random() * 30, e.dir + (Math.random() - 0.5) * 2.4, 90 + Math.random() * 240, 90 + Math.random() * 190, 0.5 + Math.random() * 0.4, 5 + Math.random() * 5, ice ? '#cdefff' : i % 3 ? '#1c1226' : col, 760, 1.2);
     this.burst(e.x, e.y, e.heavy ? 30 : 8, y2(e) ? '#ffb347' : col, 300, 6, e.dir, 3);
     this.push('puff', e.x, e.y, 0.22, col, { r: 34 + e.v }); if (e.flag) { this.push('nova', e.x, e.y, 0.5, '#ffe28a', { r: 130 }); this.cam.shake += 5; }
@@ -163,26 +169,29 @@ export class Scene {
   draw(c: Ctx, w: World, a: number): void {
     const cam = this.cam, W = cam.w * cam.dpr, H = cam.h * cam.dpr;
     const key = w.region + ':' + w.arena.layout + ':' + (this.bossAlt ? 1 : 0);
-    if (key !== this.artKey) { this.artKey = key; this.art = paintArena(w.arena, this.bossAlt, this.mini ? 0.7 : this.opts.quality > 1 ? 1 : 1.35); }
+    if (key !== this.artKey) { this.artKey = key; this.art = paintArena(w.arena, this.bossAlt, this.mini ? 0.7 : this.opts.quality > 1 ? 1 : 1.35); if (!this.mini) this.torches = torchSpots(w.arena); }
     c.setTransform(1, 0, 0, 1, 0, 0); c.globalAlpha = 1; c.globalCompositeOperation = 'source-over';
     drawVoid(c, w.region, this.bossAlt, W, H, cam.x, cam.y * SQ, this.time, cam.dpr);
     cam.apply(c);
     const art = this.art!; c.drawImage(art.img, -art.ox, -art.oy, art.img.width / art.k, art.img.height / art.k);
+    if (!this.mini) this.gore.draw(c, w.view);
     const p = w.player, px = lerp(p.px, p.x, a), py = lerp(p.py, p.y, a);
     if (w.edge > 2) this.edge(c, w);
     for (const f of this.fx) drawFx(c, f, true);
     for (const z of w.zones) if (z.active) this.zone(c, z);
     if (w.blizzard > 0.05 && w.fusions.some((f) => f.id === 'f_tipi')) this.blizzard(c, px, py, w.blizzard);
-    if (this.opts.quality < 2) { c.globalCompositeOperation = 'lighter'; glow(c, px, py * SQ, 150, w.player.suretGod ? GODS[w.player.suretGod].color : '#7fd8e8', 0.26, 0.7); c.globalCompositeOperation = 'source-over'; }
+    if (this.opts.quality < 2) { c.globalCompositeOperation = 'lighter'; glow(c, px, py * SQ, this.mini ? 150 : 235 + Math.sin(this.time * 9) * 6, w.player.suretGod ? GODS[w.player.suretGod].color : this.mini ? '#7fd8e8' : '#ff9a55', this.mini ? 0.26 : 0.3, 0.75); if (!this.mini) for (const t of this.torches) if (w.onScreen(t.x, t.y, 160)) glow(c, t.x, t.y * SQ, 150 + Math.sin(this.time * 8 + t.x) * 8, TORCH[w.region]!, 0.32, 0.7); c.globalCompositeOperation = 'source-over'; }
     if (this.darkA < 0.05) for (const h of w.hazards) if (h.active) this.hazard(c, h);
 
     // y sıralı varlıklar
-    const L = this.list; L.length = 0;
-    w.arena.pillars.forEach((q, i) => L.push({ y: q.y, f: () => drawPillar(c, w.region, q.x, q.y, q.r, i) }));
+    const L = this.list, see = (x: number, y: number): boolean => this.mini || w.onScreen(x, y, 130); L.length = 0;
+    w.arena.pillars.forEach((q, i) => see(q.x, q.y) && L.push({ y: q.y, f: () => drawPillar(c, w.region, q.x, q.y, q.r, i) }));
+    this.torches.forEach((q, i) => see(q.x, q.y) && L.push({ y: q.y, f: () => drawTorch(c, q.x, q.y, w.region, this.time, i) }));
+    for (const o of w.drops) L.push({ y: o.y, f: () => drawDrop(c, o.x, o.y, this.time + o.x, o.v > TUNE.drop.heal, o.t > TUNE.drop.life - 2 && Math.sin(o.t * 16) < 0 ? 0.35 : 1) });
     for (const d of w.doors) L.push({ y: d.y, f: () => this.door(c, d) });
     if (w.springAt) { const s = w.springAt; L.push({ y: s.y - 40, f: () => this.spring(c, s) }); }
     for (const k of this.corpses) L.push({ y: k.y, f: () => { c.save(); c.globalAlpha = 1 - k.t / 0.22; const s = 1 + k.t * 1.6; c.translate(k.x, k.y * SQ); c.scale(s, 1 / s); drawFoe(c, k.e, 0, 0, this.time); c.restore(); } });
-    for (const e of w.enemies) { if (!e.alive) continue; const x = lerp(e.px, e.x, a), y = lerp(e.py, e.y, a); L.push({ y: e.flying ? y + 12 : y, f: () => this.enemy(c, w, e, x, y, px, py) }); }
+    for (const e of w.enemies) { if (!e.alive || (!e.boss && !see(e.x, e.y))) continue; const x = lerp(e.px, e.x, a), y = lerp(e.py, e.y, a); L.push({ y: e.flying ? y + 12 : y, f: () => this.enemy(c, w, e, x, y, px, py) }); }
     for (const q of w.projs) if (q.active) L.push({ y: q.y, f: () => this.proj(c, w, q, lerp(q.px, q.x, a), lerp(q.py, q.y, a)) });
     for (const b of w.birds) if (b.active) L.push({ y: b.y, f: () => this.bird(c, w, b.kind, lerp(b.px, b.x, a), lerp(b.py, b.y, a), b.state === 'orbit' ? Math.cos(b.ang + 1.57) : b.vx, b.state !== 'orbit', b.ang) });
     if (w.orb) { const o = w.orb; L.push({ y: o.y, f: () => this.orb(c, o.x, o.y, o.kind, o.god) }); }
@@ -191,10 +200,33 @@ export class Scene {
     L.sort((m, n) => m.y - n.y); for (const o of L) o.f();
 
     this.ps.draw(c, false); c.globalCompositeOperation = 'lighter'; this.ps.draw(c, true); c.globalCompositeOperation = 'source-over';
+    if (!this.mini) this.shade(c, w, a, px, py, W, H);
     for (const f of this.fx) drawFx(c, f, false);
     if (this.darkA >= 0.05) { c.setTransform(1, 0, 0, 1, 0, 0); c.fillStyle = `rgba(2,1,6,${0.93 * this.darkA})`; c.fillRect(0, 0, W, H); cam.apply(c); for (const h of w.hazards) if (h.active) this.hazard(c, h); c.globalCompositeOperation = 'lighter'; glow(c, px, py * SQ - 20, 70, '#7fe8dc', 0.55); c.globalCompositeOperation = 'source-over'; }
     for (const n of this.nums) drawNum(c, n);
     if (!this.mini) this.overlay(c, w, W, H);
+  }
+
+  /** Sis, karanlık, ışık delikleri ve karanlıkta kalan gözler. */
+  private shade(c: Ctx, w: World, a: number, px: number, py: number, W: number, H: number): void {
+    const D = (this.dark ??= new Darkness()), q = this.opts.quality, t = this.time, fl = (i: number): number => 1 + Math.sin(t * 9 + i * 2.1) * 0.035 + Math.sin(t * 23 + i) * 0.02;
+    if (q < 1) D.fog(c, this.cam, w.region, t);
+    D.begin(this.cam, w, this.bossAlt, 1 / 60);
+    D.light(px, py * SQ - 14, (w.player.suretT > 0 ? 350 : 268 + w.frenzy * 40) * fl(0), 1);
+    this.torches.forEach((o, i) => D.light(o.x, o.y * SQ - 20, 170 * fl(i + 1), 0.85));
+    for (const o of w.arena.vents) D.light(o.x, o.y * SQ, o.r * 1.5, 0.35);
+    for (const o of w.doors) D.light(o.x, o.y * SQ - 50, 170, 0.95);
+    if (w.orb) D.light(w.orb.x, w.orb.y * SQ - 30, 170, 0.95);
+    if (w.springAt) D.light(w.springAt.x, w.springAt.y * SQ, 250, 1);
+    if (w.boss?.alive) D.light(w.boss.x, w.boss.y * SQ - 50, w.boss.r * 3 + 150, 0.95);
+    for (const e of w.enemies) if (e.alive && !e.hidden && !e.boss && (e.elite || e.state === 'windup' || e.burn > 0 || e.kind === 'kozcu')) D.light(e.x, e.y * SQ - 24, e.elite ? 110 : 72, 0.7);
+    for (const h of w.hazards) if (h.active) { const R = h.shape === 'line' ? h.len * 0.5 : h.shape === 'ring' ? 0 : h.r, k = h.shape === 'circle' ? 0 : 0.5; if (R) D.light(h.x + Math.cos(h.ang) * R * (h.shape === 'line' ? 1 : k), (h.y + Math.sin(h.ang) * R * (h.shape === 'line' ? 1 : k)) * SQ, R * 1.35 + 20, 0.75); else D.light(h.x, h.y * SQ, Math.max(h.r, h.r2) * 1.3, 0.6); }
+    for (const o of w.projs) if (o.active) D.light(o.x, o.y * SQ - 18, 62, 0.8);
+    for (const o of w.drops) D.light(o.x, o.y * SQ - 10, 46, 0.7);
+    for (const z of w.zones) if (z.active) D.light(z.kind === 'wire' || z.kind === 'fireline' ? (z.x + z.x2) / 2 : z.x, (z.kind === 'wire' || z.kind === 'fireline' ? (z.y + z.y2) / 2 : z.y) * SQ, 60 + z.r * 1.5, 0.8);
+    if (q < 3) for (const f of this.fx) { if (f.kind === 'ghost' || f.kind === 'scorch') continue; const k = 1 - f.t / f.life; D.light(f.x, f.y * SQ - 16, Math.min(330, 50 + f.r * 1.4), k * 0.9); if (f.kind === 'bolt') D.light(f.x2, f.y2 * SQ - 16, 90, k); }
+    D.end(c, W, H); this.cam.apply(c);
+    c.globalCompositeOperation = 'lighter'; for (const o of this.torches) { if (!w.onScreen(o.x, o.y, 90)) continue; const f = fl(o.x); glow(c, o.x, o.y * SQ - 52, 30 * f, TORCH[w.region]!, 0.85); glow(c, o.x, o.y * SQ - 48, 11 * f, '#fff0c8', 0.9); } for (const e of w.enemies) if (e.alive && w.onScreen(e.x, e.y, 60)) drawEyes(c, e, lerp(e.px, e.x, a), lerp(e.py, e.y, a)); c.globalCompositeOperation = 'source-over';
   }
 
   // ───────── parçalar
@@ -320,7 +352,7 @@ export class Scene {
   }
   private overlay(c: Ctx, w: World, W: number, H: number): void {
     const cam = this.cam; c.setTransform(1, 0, 0, 1, 0, 0);
-    if (!this.vignette) { const [cv, g] = makeCanvas(128, 128); const r = g.createRadialGradient(64, 60, 34, 64, 64, 92); r.addColorStop(0, 'rgba(0,0,0,0)'); r.addColorStop(1, 'rgba(3,1,8,.78)'); g.fillStyle = r; g.fillRect(0, 0, 128, 128); this.vignette = cv; }
+    if (!this.vignette) { const [cv, g] = makeCanvas(128, 128); const r = g.createRadialGradient(64, 60, 34, 64, 64, 92); r.addColorStop(0, 'rgba(0,0,0,0)'); r.addColorStop(1, 'rgba(2,0,2,.86)'); g.fillStyle = r; g.fillRect(0, 0, 128, 128); this.vignette = cv; }
     c.drawImage(this.vignette, 0, 0, W, H);
     const p = w.player, low = p.hp / p.maxHp < 0.3 && p.hp > 0 ? (this.opts.calm ? 0.35 : 0.35 + 0.25 * Math.sin(this.time * 6)) : 0, red = Math.max(low, this.hurtA * 0.6);
     if (red > 0.02) { const g = c.createRadialGradient(W / 2, H / 2, Math.min(W, H) * 0.42, W / 2, H / 2, Math.max(W, H) * 0.62); g.addColorStop(0, 'rgba(200,20,30,0)'); g.addColorStop(1, `rgba(210,24,36,${red})`); c.fillStyle = g; c.fillRect(0, 0, W, H); }
@@ -329,7 +361,7 @@ export class Scene {
     // ekran dışı tehdit okları
     const d = cam.dpr, m = 26 * d, top = 74 * d; let n = 0;
     const mark = (x: number, y: number, col: string): void => {
-      const [sx0, sy0] = cam.toScreen(x, y), sx = sx0 * d, sy = sy0 * d - 20 * d; if (sx > -6 * d && sx < W + 6 * d && sy > 30 * d && sy < H + 6 * d) return; if (n++ > 7) return;
+      const [sx0, sy0] = cam.toScreen(x, y), sx = sx0 * d, sy = sy0 * d - 20 * d; if (sx > -6 * d && sx < W + 6 * d && sy > 30 * d && sy < H + 6 * d) return; if (n++ > 5) return;
       const X = Math.max(m, Math.min(W - m, sx)), Y = Math.max(top, Math.min(H - m, sy)), a = Math.atan2(sy - Y, sx - X); c.save(); c.translate(X, Y); c.rotate(a); c.scale(d, d); c.fillStyle = INK; c.beginPath(); c.moveTo(17, 0); c.lineTo(-9, -13); c.lineTo(-4, 0); c.lineTo(-9, 13); c.closePath(); c.fill(); c.fillStyle = col; c.beginPath(); c.moveTo(12, 0); c.lineTo(-5, -8); c.lineTo(-1, 0); c.lineTo(-5, 8); c.closePath(); c.fill(); c.restore();
     };
     if (w.phase === 'fight') for (const e of w.enemies) if (e.alive && !e.hidden && e.spawnT <= 0) mark(e.x, e.y, e.state === 'windup' ? '#ff4a38' : e.elite || e.boss ? '#ffe28a' : '#f0e6ff');

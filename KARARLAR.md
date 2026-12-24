@@ -10,13 +10,26 @@ Tasarım belgesinin açık bıraktığı ya da uygulamada değişmesi gereken ye
 - PNG simgeler, projedeki kendi SVG çizimimizden `npm run icons` ile üretilir.
 
 ## Savaş ve denge
-- Patron canları tablo değerinin 3,2 / 3,4 / 3,2 katı. Tablo değerleriyle bot patronları 5–20 saniyede deviriyordu; hedef 50–90 saniyeydi.
-- Patron vuruşları 15 / 18 / 21 hasar verir ve odaya göre ölçeklenmez. Gölge’nin hasarı ölçeklenir.
+- Patron canları tablo değerinin 4,2 / 3,7 / 4,1 katı. Tablo değerleriyle bot patronları 5–20 saniyede deviriyordu; hedef 50–90 saniyeydi.
+- Patron vuruşları 15 / 16 / 20 hasar verir ve odaya göre ölçeklenmez. Gölge’nin hasarı ölçeklenir.
 - Tepegöz’ün gözü açıkken yalnızca önden gelen vuruş iki kat sayılır.
 - Kalıcı ruh kuşları 26 saniye yaşar, yeni kuş doğdukça süre yenilenir.
 - Yanıktan sıçrayan ikinci derinlikteki yanık yeniden patlamaz (sonsuz zincir önlemi).
 - Tecelli göstergesi güç tadımında bedavaya dolar, tadım bitince eski değerine döner.
 - “Kusursuz!” yazısı ekranın ortasında değil, oyuncunun üstünde çıkar; tehlike işaretlerini örtmez.
+
+## Kalabalık, hız ve karanlık (24 Aralık 2026)
+Tasarım belgesindeki sayıların yerine, istek üzerine bunlar geçerli.
+- Oda başına düşman 6–18 yerine 22–64. Dalgalar üst üste biner; sahnede en çok 34 kadar düşman olur.
+- Aynı anda saldırabilen düşman 3 yerine 4’ten başlar, 7’ye çıkar. En az 0,45 saniyelik uyarı kuralı aynen durur.
+- Düşman canları düştü, hızları arttı: tek tek zayıf, birlikte tehlikeliler.
+- İki yeni yaratık: beşer beşer çıkan Çor ve devrilince içinden iki Çor çıkan Hortlak. Patronların yanına da aralıklarla Çor çıkar; Gölge düellosu bire bir kalır.
+- Kıyım serisi: ara vermeden öldürdükçe saldırı en çok %16, yürüyüş %10 hızlanır; 2,4 saniye öldürmezsen söner.
+- Can damlası: ölenlerin %7,5’i 4 can bırakır, Ustalar her zaman 9 can. Kalabalığın artan hasarını dengeler.
+- Yürüyüş %15, saldırı %20 hızlandı; atılma daha uzun ve çabuk doluyor. Vuruş duraksaması kısaldı, kalabalıkta oyunu ağırlaştırmasın diye.
+- Karanlık, küçük bir ışık haritasıyla yapılır: oyuncu, mangal, tehlike alanı, mermi ve efektler karanlığı deler. Tehlikeler ve düşman gözleri her zaman görünür.
+- Kan, kül ve kemik izleri tek tuvale basılır; oda bitene kadar kalır.
+- Hava karanlık fantezi türünden, ama yaratıklar, adlar ve çizimler özgün; başka bir oyunun varlığı kullanılmadı.
 
 ## Koşu
 - İlk teklif yalnızca saldırı, özel ya da atılma lütfu verir. İlk güç hemen elde hissedilsin diye.

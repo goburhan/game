@@ -7,7 +7,7 @@ export type Rarity = 0 | 1 | 2 | 3;
 export type WeaponId = 'kilic' | 'hancer' | 'gurz';
 export type RewardKind = 'boon' | 'charm' | 'heal' | 'ember' | 'bargain' | 'elite';
 export type EnemyKind =
-  | 'kormos' | 'kozcu' | 'boynuzlu' | 'balbal' | 'albasti' | 'kuzgun' | 'davulcu' | 'yarik'
+  | 'kormos' | 'cor' | 'hortlak' | 'kozcu' | 'boynuzlu' | 'balbal' | 'albasti' | 'kuzgun' | 'davulcu' | 'yarik'
   | 'kukla' | 'golge' | 'tepegoz' | 'yelbegen' | 'erlik' | 'ikiz';
 export type EliteTrait = '' | 'kalkan' | 'patlak' | 'hizli' | 'halka';
 export type DmgSrc =

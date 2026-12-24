@@ -68,7 +68,7 @@ export function killEnemy(w: World, e: Enemy, c: HitCtx): void {
   if (!e.alive) return;
   e.alive = false;
   w.cancelAttack(e);
-  if (!e.dummy) { w.run.kills++; if (w.bargains.has('kalp')) w.heal(2); }
+  if (!e.dummy) { w.run.kills++; w.onKillStreak(e); if (w.bargains.has('kalp')) w.heal(2); }
   w.emit('kill', e.x, e.y, { s: e.kind, id: e.id, v: e.r, flag: e.elite, heavy: e.boss, dir: c.src === 'burn' ? 0 : Math.atan2(e.y - w.player.y, e.x - w.player.x), x2: e.frozen > 0 ? 1 : 0, y2: e.burn > 0 ? 1 : 0 });
   if (c.depth < TUNE.fx.maxDepth) for (const h of w.hooks.onKill) h.fn(w, h.inst, c);
   for (const h of w.hooks.onAnyKill) h.fn(w, h.inst, c);

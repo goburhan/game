@@ -58,8 +58,8 @@ describe('odalar', () => {
       expect(d.length).toBeGreaterThanOrEqual(2); expect(d.length).toBeLessThanOrEqual(3); expect(new Set(d.map((x) => x.reward + x.god)).size).toBe(d.length);
     }
   });
-  it('dalgalar boş değildir, düşman sayısı 6’dan 18’e çıkar', () => {
-    expect(enemyCount(1)).toBe(6); expect(enemyCount(17)).toBeGreaterThanOrEqual(16);
-    for (let s = 1; s < 60; s++) for (let n = 1; n < 18; n++) { if (n % 6 === 0) continue; const v = buildWaves(new Rng(s), n); expect(v.length).toBeGreaterThan(0); for (const x of v) expect(x.length).toBeGreaterThan(0); }
+  it('dalgalar boş değildir, düşman sayısı 22’den 64’e çıkar, tür sınırları tutar', () => {
+    expect(enemyCount(1)).toBe(22); expect(enemyCount(17)).toBeGreaterThanOrEqual(64);
+    for (let s = 1; s < 60; s++) for (let n = 1; n < 18; n++) { if (n % 6 === 0) continue; const v = buildWaves(new Rng(s), n); expect(v.length).toBeGreaterThan(0); expect(v.flat().length).toBeGreaterThanOrEqual(enemyCount(n)); for (const x of v) { expect(x.length).toBeGreaterThan(0); expect(x.length).toBeLessThanOrEqual(TUNE.wave.alive - 4); expect(x.filter((k) => k === 'davulcu').length).toBeLessThanOrEqual(1); expect(x.filter((k) => k === 'yarik' || k === 'balbal').length).toBeLessThanOrEqual(4); } }
   });
 });

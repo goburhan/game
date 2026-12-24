@@ -217,7 +217,7 @@ function* eScythe(w: World, e: Enemy): Script {
 }
 function* eSummon(w: World, e: Enemy): Script {
   e.state = 'cast'; e.dur = 0.8; tele(w, e);
-  const kinds: EnemyKind[] = e.phase === 2 ? ['kormos', 'albasti', 'kormos', 'kozcu'] : ['kormos', 'kormos', 'kozcu'];
+  const kinds: EnemyKind[] = e.phase === 2 ? ['kormos', 'albasti', 'hortlak', 'hortlak', 'kozcu'] : ['kormos', 'kormos', 'hortlak', 'kozcu'];
   yield 0.5;
   for (const k of kinds) { const s = freeSpot(w.arena, w.crng, w.player.x, w.player.y, 140, 300); const o = w.spawnEnemy(k, s.x, s.y, 0.6); o.hp = o.maxHp = ENEMIES[k].hp * 2; }
   yield 0.6;

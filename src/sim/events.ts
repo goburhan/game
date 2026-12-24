@@ -5,7 +5,7 @@ export type EventType =
   | 'lastKill' | 'reward' | 'rewardTaken' | 'offer' | 'boonPicked' | 'tasteStart' | 'tasteEnd' | 'doorsOpen'
   | 'doorEnter' | 'bossIntro' | 'bossStart' | 'bossPhase' | 'bossDown' | 'bossSay' | 'teleport' | 'shoot' | 'throw'
   | 'recall' | 'quake' | 'charge' | 'ultReady' | 'drum' | 'wallHit' | 'headFall' | 'death' | 'revive' | 'victory'
-  | 'fissure' | 'spin' | 'reflect' | 'dark' | 'egg' | 'spring' | 'shadowMeet' | 'lob' | 'edge';
+  | 'fissure' | 'spin' | 'reflect' | 'dark' | 'egg' | 'spring' | 'shadowMeet' | 'lob' | 'edge' | 'streak' | 'drop' | 'dropTaken' | 'split';
 
 export interface GameEvent {
   type: EventType;

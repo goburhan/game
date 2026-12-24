@@ -20,8 +20,8 @@ export class CampScene {
     c.setTransform(S, 0, 0, S, W * (portrait ? 0.5 : 0.25), tight ? Math.min(H * 0.42, room - 176 * S) : H * (portrait ? 0.42 : 0.55));
     if (!this.ground) {
       const [cv, g] = makeCanvas(1040, 640); g.scale(2, 2); g.translate(260, 110);
-      const r = g.createRadialGradient(0, 70, 10, 0, 70, 230); r.addColorStop(0, '#6d2f34'); r.addColorStop(0.55, '#3a1626'); r.addColorStop(1, '#170a14'); const p = new Path2D('M-228 62C-216-8-120-34 0-36S216-8 228 62C222 134 120 170 0 172S-222 134-228 62Z');
-      g.fillStyle = '#0c060d'; g.save(); g.translate(0, 26); g.fill(p); g.restore(); g.fillStyle = r; g.fill(p); g.save(); g.clip(p); g.save(); g.translate(0, 70); g.scale(1, 0.6); for (let i = 0; i < 12; i++) { g.save(); g.rotate((i / 12) * 6.284); g.translate(0, -150); motif(g, i % 2 ? 'goz' : 'boynuz', 0, 0, 3.4, 'rgba(255,140,80,.3)'); g.restore(); } for (const [q, a] of [[118, 0.4], [186, 0.3]] as const) { g.strokeStyle = `rgba(255,150,90,${a})`; g.lineWidth = 2.4; g.beginPath(); g.arc(0, 0, q, 0, 6.284); g.stroke(); } g.restore(); g.restore();
+      const r = g.createRadialGradient(0, 70, 10, 0, 70, 230); r.addColorStop(0, '#54241f'); r.addColorStop(0.5, '#260d10'); r.addColorStop(1, '#0a0406'); const p = new Path2D('M-228 62C-216-8-120-34 0-36S216-8 228 62C222 134 120 170 0 172S-222 134-228 62Z');
+      g.fillStyle = '#0c060d'; g.save(); g.translate(0, 26); g.fill(p); g.restore(); g.fillStyle = r; g.fill(p); g.save(); g.clip(p); g.save(); g.translate(0, 70); g.scale(1, 0.6); for (let i = 0; i < 12; i++) { g.save(); g.rotate((i / 12) * 6.284); g.translate(0, -150); motif(g, i % 2 ? 'goz' : 'boynuz', 0, 0, 3.4, 'rgba(255,130,70,.18)'); g.restore(); } for (const [q, a] of [[118, 0.4], [186, 0.3]] as const) { g.strokeStyle = `rgba(255,150,90,${a})`; g.lineWidth = 2.4; g.beginPath(); g.arc(0, 0, q, 0, 6.284); g.stroke(); } g.restore(); g.restore();
       g.lineWidth = 5; g.strokeStyle = '#07050b'; g.stroke(p); g.lineWidth = 2; g.strokeStyle = 'rgba(255,130,80,.6)'; g.stroke(p); this.ground = cv;
     }
     c.drawImage(this.ground, -260, -110, 520, 320);
@@ -34,7 +34,8 @@ export class CampScene {
     this.fire(c, 4, 96);
     const s = yulaState(); s.x = -26 + 0; s.y = 150 / 0.78; s.face = -0.5; s.t = t; s.weapon = this.weapon; s.sc = 1.15; this.cape.update(s.x, 150 - 48, 1.15, 1 / 60, t); shadow(c, s.x, 151, 20); drawYula(c, s, this.cape);
     this.ps.draw(c, false); c.globalCompositeOperation = 'lighter'; this.ps.draw(c, true); c.globalCompositeOperation = 'source-over';
-    c.setTransform(1, 0, 0, 1, 0, 0); const v = c.createLinearGradient(0, 0, 0, H); v.addColorStop(0, 'rgba(6,3,10,.75)'); v.addColorStop(0.25, 'rgba(6,3,10,0)'); v.addColorStop(0.6, 'rgba(6,3,10,0)'); v.addColorStop(1, 'rgba(6,3,10,.92)'); c.fillStyle = v; c.fillRect(0, 0, W, H);
+    c.setTransform(1, 0, 0, 1, 0, 0); const v = c.createLinearGradient(0, 0, 0, H); v.addColorStop(0, 'rgba(4,2,4,.86)'); v.addColorStop(0.25, 'rgba(4,2,4,.1)'); v.addColorStop(0.6, 'rgba(4,2,4,.05)'); v.addColorStop(1, 'rgba(4,2,4,.94)'); c.fillStyle = v; c.fillRect(0, 0, W, H);
+    const fx = W * (portrait ? 0.5 : 0.25), fy = (tight ? Math.min(H * 0.42, room - 176 * S) : H * (portrait ? 0.42 : 0.55)) + 70 * S, R = (330 + Math.sin(t * 7) * 8) * S, n = c.createRadialGradient(fx, fy, R * 0.32, fx, fy, R); n.addColorStop(0, 'rgba(4,1,2,0)'); n.addColorStop(1, 'rgba(4,1,2,.8)'); c.fillStyle = n; c.fillRect(0, 0, W, H);
   }
   private fire(c: Ctx, x: number, y: number): void {
     shadow(c, x, y + 2, 34); for (const [a, r] of [[-14, 0.3], [14, -0.3], [0, 0]] as const) { c.save(); c.translate(x + a * 0.4, y - 3); c.rotate(r); ink(c, 'M-24-4H24V4H-24Z', '#6b4632', '#24140f', '#e0a060', -4, 4, 2); c.restore(); }

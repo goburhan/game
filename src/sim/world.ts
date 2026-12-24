@@ -15,7 +15,7 @@ import { threat, turnBack, updateBirds, updateHazards, updateProjs, updateZones 
 import { boonCard, godCount, makeOffer } from './offers';
 import { makePlayer, updatePlayer } from './player';
 import { Rng } from './rng';
-import { buildArena, buildWaves, edgeDist, freeSpot, indexOf, placeDoors, regionOf, rollDoors, rollGods } from './rooms';
+import { buildArena, buildWaves, collide, edgeDist, freeSpot, indexOf, placeDoors, regionOf, rollDoors, rollGods } from './rooms';
 import type {
   Arena, Bird, Card, Door, Enemy, EnemyKind, GodId, Hazard, HitOpts, Hooks, Input, Inst, Offer, OfferReq, Phase, Pickup,
   Player, PowerDef, Proj, ProjKind, Rarity, RewardKind, RunConfig, RunSave, RunStats, SavedInst, Slot, Stats, Zone,
@@ -57,6 +57,8 @@ export class World {
   attackers = 0; hpScale = 1; dmgScale = 1; enemyDmg = 1; enemySpeed = 1; roomHp = 1;
   freeze = 0; stopBudget: number = TUNE.hitstop.budget; slowT = 0; slowScale = 1;
   immortal = false; lastHurt = '';
+  streak = 0; streakT = 0; addT = 0;
+  drops: { x: number; y: number; t: number; v: number }[] = [];
   edge = 0; edgeTo = 0; edgeTick = 0; dark = 0; blizzard = 0;
   twin = { x: 0, y: 0, px: 0, py: 0, ang: 0, swing: 0 };
   view = { x: 0, y: 0, hw: 230, hh: 420 };
@@ -95,6 +97,8 @@ export class World {
   get region(): number { return regionOf(this.room); }
   get idx(): number { return indexOf(this.room); }
   get timeScale(): number { return this.slowT > 0 ? this.slowScale : 1; }
+  /** 0–1: üst üste öldürmelerin verdiği hız. */
+  get frenzy(): number { return Math.min(1, this.streak / TUNE.streak.full); }
   get worldRate(): number { return this.player.slowWorldT > 0 ? 0.3 : 1; }
 
   emit(type: EventType, x: number, y: number, o?: EventExtra): void {
@@ -347,7 +351,7 @@ export class World {
       this.emit('spring', 0, 10);
     } else if (this.stage === 'boss') {
       const b = this.spawnEnemy(reg.boss, 0, -this.arena.h * 0.22, 0);
-      this.boss = b; b.wait = 0.5; b.heads = 7;
+      this.boss = b; b.wait = 0.5; b.heads = 7; this.addT = TUNE.bossAdds.every;
       this.roomHp = b.maxHp;
       if (reg.boss === 'erlik' && this.bargains.has('kan')) this.enemyDmg = 1.2;
       this.setPhase('bossIntro');
@@ -364,9 +368,9 @@ export class World {
     } else {
       this.waves = buildWaves(this.rng, n);
       this.waveI = 0; this.waveT = 0.35;
-      this.roomHp = this.waves.flat().reduce((s, k) => s + ENEMIES[k].hp * this.hpScale, 0);
+      this.roomHp = this.waves.flat().reduce((s, k) => s + (ENEMIES[k].hp + (k === 'hortlak' ? ENEMIES.cor.hp * 2 : 0)) * this.hpScale, 0);
       const c = this.cfg.cile === 1 || this.cfg.cile === 5;
-      this.eliteLeft = (this.reward === 'elite' ? (this.region > 0 ? 2 : 1) : 0) + (this.region > 0 && this.rng.chance(0.22) ? 1 : 0) + (c && n > 1 ? 1 + this.rng.int(2) : 0);
+      this.eliteLeft = (this.reward === 'elite' ? 2 + this.region : 0) + (n > 2 && this.rng.chance(0.3 + this.region * 0.2) ? 1 : 0) + (c && n > 1 ? 1 + this.rng.int(2) : 0);
     }
     for (const h of this.hooks.onRoom) h.fn(this, h.inst);
     if (!this.begun) {
@@ -384,6 +388,7 @@ export class World {
     this.enemies.length = 0; this.queue.length = 0; this.timers.length = 0;
     for (const l of [this.projs, this.hazards, this.zones]) for (const o of l) o.active = false;
     this.doors = []; this.orb = null; this.springAt = null; this.boss = null; this.offer = null; this.offerReq = null; this.pending = [];
+    this.drops.length = 0; this.streak = 0; this.streakT = 0;
     this.edge = this.edgeTo = 0; this.dark = 0; this.freeze = 0; this.slowT = 0; this.waves = [];
     const p = this.player;
     p.act = 'none'; p.dashT = 0; p.combo = 0; p.suretT = 0; p.suretGod = null; p.slowWorldT = 0; p.dashCharges = this.stats.dashCharges; p.specialCd = 0; p.step = 0; p.lungeX = p.lungeY = 0; p.perfectReady = false;
@@ -415,12 +420,12 @@ export class World {
       const def = ENEMIES[kind];
       let s: { x: number; y: number };
       if (def.pack) {
-        if (!pack || k % def.pack === 0) pack = freeSpot(this.arena, this.crng, p.x, p.y, 210, 420);
+        if (!pack || k % def.pack === 0) pack = freeSpot(this.arena, this.crng, p.x, p.y, 180, 380);
         s = { x: pack.x + this.crng.range(-46, 46), y: pack.y + this.crng.range(-46, 46) }; k++;
-      } else s = freeSpot(this.arena, this.crng, p.x, p.y, 170, 400);
+      } else s = freeSpot(this.arena, this.crng, p.x, p.y, 150, 380);
       const elite = this.eliteLeft > 0 && !def.pack && (this.waveI === this.waves.length || this.crng.chance(0.3)) && kind !== 'davulcu';
       if (elite) this.eliteLeft--;
-      this.spawnEnemy(kind, s.x, s.y, 0.55 + this.crng.range(0, 0.35), elite);
+      this.spawnEnemy(kind, s.x, s.y, 0.45 + this.crng.range(0, 0.75), elite);
     }
     this.emit('wave', 0, 0, { v: this.waveI, id: this.waves.length });
   }
@@ -438,11 +443,45 @@ export class World {
       this.finishFight(e.x, e.y, true);
       return;
     }
+    if (e.kind === 'hortlak' && (!this.boss || this.boss.alive)) {
+      this.emit('split', e.x, e.y, { v: e.r });
+      for (const s of [-1, 1]) { const q = { x: e.x + s * 16, y: e.y + 6 }; collide(this.arena, q, 10, true); const o = this.spawnEnemy('cor', q.x, q.y, 0.3); o.kx = s * 190; }
+    }
     if (this.waveI >= this.waves.length && !this.enemies.some((o) => o.alive) && !this.boss) {
       this.slow(TUNE.lastKill.slow, TUNE.lastKill.scale);
       this.emit('lastKill', e.x, e.y);
       this.finishFight(e.x, e.y, false);
     }
+  }
+  /** Kıyım sayacı ve can damlaları. */
+  onKillStreak(e: Enemy): void {
+    if (this.phase !== 'fight') return;
+    this.streak++; this.streakT = TUNE.streak.window;
+    if ((TUNE.streak.steps as readonly number[]).includes(this.streak)) this.emit('streak', this.player.x, this.player.y, { v: this.streak });
+    if (e.boss || (!e.elite && !this.crng.chance(TUNE.drop.chance)) || this.drops.length >= TUNE.drop.max) return;
+    this.drops.push({ x: e.x, y: e.y, t: 0, v: e.elite ? TUNE.drop.elite : TUNE.drop.heal });
+    this.emit('drop', e.x, e.y);
+  }
+  private updateDrops(dt: number): void {
+    const p = this.player, all = this.phase !== 'fight';
+    if (this.streakT > 0 && this.phase === 'fight') { this.streakT -= dt; if (this.streakT <= 0) this.streak = 0; }
+    for (let i = this.drops.length - 1; i >= 0; i--) {
+      const o = this.drops[i]!, dx = p.x - o.x, dy = p.y - o.y, d = Math.hypot(dx, dy) || 1;
+      o.t += dt;
+      if (o.t > 0.25 && (all || d < TUNE.drop.pull)) { const s = Math.min(d, (all ? 620 : 380) * dt); o.x += (dx / d) * s; o.y += (dy / d) * s; }
+      if (o.t > 0.25 && d < 24) { this.drops.splice(i, 1); this.heal(o.v); this.emit('dropTaken', p.x, p.y); } else if (o.t > TUNE.drop.life) this.drops.splice(i, 1);
+    }
+  }
+  /** Patron dövüşü de boş kalmasın: aralıklarla yerden Çor çıkar. */
+  private bossAdds(dt: number): void {
+    if (this.boss!.kind === 'golge' || !this.boss!.alive) return;
+    this.addT -= dt;
+    if (this.addT > 0) return;
+    this.addT = TUNE.bossAdds.every;
+    const p = this.player; let alive = 0; for (const e of this.enemies) if (e.alive && !e.boss) alive++;
+    if (alive >= TUNE.bossAdds.cap) return;
+    const q = freeSpot(this.arena, this.crng, p.x, p.y, 170, 340);
+    for (let i = 0; i < TUNE.bossAdds.n + this.region; i++) this.spawnEnemy('cor', q.x + this.crng.range(-40, 40), q.y + this.crng.range(-40, 40), 0.5 + this.crng.range(0, 0.4));
   }
   private orbAt = { x: 0, y: 0 };
   private finishFight(x: number, y: number, boss: boolean): void {
@@ -549,6 +588,7 @@ export class World {
     updateBirds(this, dt);
     for (const h of this.hooks.onTick) h.fn(this, h.inst, dt);
     this.updateArena(dt);
+    this.updateDrops(dt);
     this.runTimers(dt);
     this.runQueue();
     this.sweep();
@@ -598,15 +638,16 @@ export class World {
       case 'intro': if (this.phaseT > 0.3 && this.begun) this.setPhase('fight'); break;
       case 'bossIntro': if (this.phaseT > 2.4) { this.setPhase('fight'); this.emit('bossStart', this.boss!.x, this.boss!.y, { s: this.boss!.kind }); } break;
       case 'fight':
-        if (this.boss) break;
+        if (this.boss) { this.bossAdds(dt); break; }
         this.waveT -= dt;
         if (this.waveI < this.waves.length) {
           let alive = 0; for (const e of this.enemies) if (e.alive) alive++;
-          if (this.waveT <= 0 && (this.waveI === 0 || alive <= 2 || this.waveT < -14)) { this.spawnWave(); this.waveT = 1.2; }
+          const next = this.waves[this.waveI]!.length, few = this.waveI === 0 || alive <= Math.max(3, this.waves[this.waveI - 1]!.length * TUNE.wave.next);
+          if (this.waveT <= 0 && alive + next <= TUNE.wave.alive && (few || this.waveT < -TUNE.wave.patience)) { this.spawnWave(); this.waveT = TUNE.wave.gap; }
         } else if (!this.enemies.length && this.waveI > 0) this.finishFight(p.x, p.y, false);
         break;
       case 'clear':
-        if (this.phaseT > (this.stage === 'boss' ? 1.5 : 0.45)) {
+        if (this.phaseT > (this.stage === 'boss' ? 1.4 : 0.28)) {
           if (this.stage === 'boss' && this.region === 2) { this.ember += TUNE.meta.perBoss; this.setPhase('won'); this.emit('victory', p.x, p.y); break; }
           this.orb = { x: this.orbAt.x, y: this.orbAt.y, t: 0, kind: this.stage === 'boss' ? 'boon' : this.reward, god: this.stage === 'boss' ? null : this.rewardGod };
           this.setPhase('orb'); this.emit('reward', this.orb.x, this.orb.y, { s: this.orb.god ?? this.orb.kind });
@@ -614,9 +655,9 @@ export class World {
         break;
       case 'orb': {
         const o = this.orb!; o.t += dt;
-        const k = o.t < 0.45 ? 0 : 1 - Math.exp(-dt * (3 + (o.t - 0.45) * 14));
+        const k = o.t < 0.28 ? 0 : 1 - Math.exp(-dt * (4 + (o.t - 0.28) * 18));
         o.x += (p.x - o.x) * k; o.y += (p.y - o.y) * k;
-        if (o.t > 0.45 && Math.hypot(o.x - p.x, o.y - p.y) < 20) { this.orb = null; this.grant(); }
+        if (o.t > 0.28 && Math.hypot(o.x - p.x, o.y - p.y) < 20) { this.orb = null; this.grant(); }
         break;
       }
       case 'taste':
@@ -629,7 +670,7 @@ export class World {
         if (this.phaseT > 0.25) for (const d of this.doors) if (Math.hypot(p.x - d.x, p.y - d.y) < 44) { this.chooseDoor(d); break; }
         break;
       }
-      case 'transit': if (this.phaseT > 0.32) this.throughDoor(); break;
+      case 'transit': if (this.phaseT > 0.24) this.throughDoor(); break;
       default: break;
     }
   }
@@ -658,7 +699,7 @@ export class World {
   }
 
   // ───────── geliştirici ve önizleme
-  debugClear(): void { for (const e of [...this.enemies]) if (e.alive && !e.dummy) { this.waveI = this.waves.length; e.shield = 0; e.hidden = false; e.spawnT = 0; hitEnemy(this, e, 1e6, { depth: 2, src: 'other' }); } }
+  debugClear(): void { for (let k = 0; k < 2; k++) for (const e of [...this.enemies]) if (e.alive && !e.dummy) { this.waveI = this.waves.length; e.shield = 0; e.hidden = false; e.spawnT = 0; hitEnemy(this, e, 1e6, { depth: 2, src: 'other' }); } }
   debugGoto(room: number, stage: 'room' | 'spring' | 'boss'): void { this.room = room; this.stage = stage; this.begun = true; if (stage === 'room') { this.reward = 'boon'; this.rewardGod = this.rng.pick(this.gods); } this.enterRoom(); }
   debugBoon(id: string): void { const d = BOON_BY_ID[id]; if (d) { const c = boonCard(this, d, 1); if (c.level <= 3) this.addBoon(id, c.rarity, c.level); } else if (FUSION_BY_ID[id]) this.addFusion(id); else if (CHARM_DEF[id]) this.addCharm(id); else if (BARGAIN_DEF[id]) this.addBargain(id); }
   setupPreview(): void {

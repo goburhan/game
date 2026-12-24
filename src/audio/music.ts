@@ -37,6 +37,10 @@ export class Music {
     this.drum(k, i, t, hot);
     if (S.mode === 'camp') { for (const n of CAMP) if (n[0] === i % 64) this.voice('ulgen', n[1], t, n[2] * s, 0.85, 0); if (i % 64 === 0) this.voice('umay', 0, t, 32 * s, 0.5, 0); return; }
     if (S.warped) for (const n of CAMP) if (n[0] === i % 64) { this.voice('ayaz', n[1], t, n[2] * s, 0.9, -70); this.voice('ulgen', n[1] - 5, t + 0.03, n[2] * s, 0.8, 55); }
+    // yeraltının uğultusu: alttan süren pes ses, uzak çan ve gerilimde yarım sesler
+    if (i % 32 === 0) { const E = this.e, o = E.filter, L = s * 34; E.tone('sawtooth', 36.7, 36.7, t, 0.6, 0.12, L, o, 7); E.tone('sine', 73.4, 72.6, t, 0.8, 0.2, L, o); E.hiss('lowpass', 210, 120, 1, t, 1, 0.2, L * 0.8, o); }
+    if (i % 128 === 64) for (const [m, a] of [[1, 0.13], [2.4, 0.06], [3.9, 0.03]] as const) this.e.tone('sine', 110 * m, 109 * m, t, 0.004, a, 3.2 / m, this.e.echo);
+    if (hot && i % 64 === 48) this.e.tone('sawtooth', 77.8, 73.4, t, 0.25, 0.07, s * 14, this.e.filter);
     if (!Object.keys(S.counts).length && k % 8 === 0) this.voice('od', -5, t, s * 5, 0.3, 0);
     const fus = S.fusions.map((f) => FUSION_BY_ID[f]).filter((f) => f !== undefined), bar = Math.floor(i / 16) % 8;
     // Destan cümlesi: her sekiz ölçünün son dördünde söz iki çalgınındır

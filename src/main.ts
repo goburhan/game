@@ -140,6 +140,7 @@ class Game {
       case 'ultReady': if (!m.taught.includes('ult')) { m.taught.push('ult'); this.hud.hint(this.key() ? 'Tecelli doldu: <b>L</b>' : 'Tecelli doldu: <b>davula</b> dokun', 4); } break;
       case 'suret': this.buzz([30, 20, 30, 20, 80]); this.hud.banner(GODS[e.s as GodId].suret, '', 1.5, 'fusion'); this.syncMusic(); break;
       case 'suretEnd': case 'roomClear': case 'tasteStart': case 'tasteEnd': case 'wave': case 'doorsOpen': this.syncMusic(); break;
+      case 'streak': this.buzz(20); this.hud.streak(e.v); break;
       case 'revive': this.hud.banner(e.s === 'anka' ? 'Anka' : 'Son Nefes', 'Kalk. Bitmedi.', 1.6, 'fusion'); break;
       case 'death': this.buzz([80, 40, 160]); this.saves.clearRun(); this.syncMusic(); break;
       default: break;

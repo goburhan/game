@@ -2,6 +2,7 @@ import { REGIONS } from '../data/regions';
 import { TUNE } from '../data/tuning';
 import { Rng } from '../sim/rng';
 import type { Arena } from '../sim/types';
+import { oldStains } from './dark';
 import { INK, dot, glow, ink, line, makeCanvas, mix, part, put, rgba, type Ctx } from './sprites';
 
 const SQ = TUNE.squash;
@@ -26,9 +27,9 @@ export function motif(c: Ctx, name: string, cx: number, cy: number, cell: number
 }
 export interface Look { base: string; mid: string; accent: string; ground0: string; ground1: string; void0: string; void1: string; rim: string }
 export function lookOf(region: number, alt = false): Look {
-  if (alt) return { base: '#0b0408', mid: '#3a0f1c', accent: '#ffb347', ground0: '#4b1a2c', ground1: '#1d0914', void0: '#2a060c', void1: '#050205', rim: '#ffcf7a' };
+  if (alt) return { base: '#0b0408', mid: '#3a0f1c', accent: '#ffb347', ground0: '#3c1218', ground1: '#14060a', void0: '#1e0407', void1: '#030102', rim: '#ffcf7a' };
   const [a, b, d] = REGIONS[region]!.pal;
-  const g0 = region === 0 ? '#6a2434' : region === 1 ? '#1f6464' : '#5552ab';
+  const g0 = region === 0 ? '#46211f' : region === 1 ? '#294243' : '#3c3562';
   return { base: a, mid: b, accent: d, ground0: g0, ground1: mix(b, a, 0.45), void0: mix(a, b, 0.35), void1: mix(a, '#000000', 0.45), rim: d };
 }
 
@@ -86,20 +87,27 @@ export function paintArena(a: Arena, alt = false, k = 1.35): ArenaArt {
   const rg = c.createRadialGradient(0, 0, 40, 0, 0, a.h * 0.58);
   rg.addColorStop(0, L.ground0); rg.addColorStop(0.62, mix(L.ground0, L.ground1, 0.7)); rg.addColorStop(1, L.ground1);
   c.fillStyle = rg; c.fillRect(-W / 2, -H / 2 - 40, W, H + 80);
-  c.save(); c.scale(1, SQ); c.fillStyle = c.createPattern(kilimTile(a.region, alt), 'repeat')!; c.globalAlpha = 0.75; c.fillRect(-W / 2, -a.h, W, a.h * 2); c.restore();
+  c.save(); c.scale(1, SQ); c.fillStyle = c.createPattern(kilimTile(a.region, alt), 'repeat')!; c.globalAlpha = 0.42; c.fillRect(-W / 2, -a.h, W, a.h * 2); c.restore();
   // orta madalyon
   c.save(); c.scale(1, SQ);
   const R = Math.min(a.w, a.h) * 0.27;
-  for (const [r, col, al, w] of [[R, L.base, 0.5, 26], [R, L.accent, 0.3, 3], [R - 17, L.accent, 0.22, 2], [R * 0.6, L.base, 0.4, 12], [R * 0.6, L.accent, 0.25, 2]] as const) {
+  for (const [r, col, al, w] of [[R, L.base, 0.5, 26], [R, L.accent, 0.2, 3], [R - 17, L.accent, 0.14, 2], [R * 0.6, L.base, 0.4, 12], [R * 0.6, L.accent, 0.16, 2]] as const) {
     c.strokeStyle = rgba(col, al); c.lineWidth = w; c.beginPath();
     for (let i = 0; i <= 8; i++) { const t = (i / 8) * 6.2832 + 0.3927; c[i ? 'lineTo' : 'moveTo'](Math.cos(t) * r, Math.sin(t) * r); } c.stroke();
   }
-  motif(c, REGION_MOTIF[a.region]![0], 0, 0, Math.max(6, R / 14), rgba(L.accent, 0.34));
-  for (let i = 0; i < 8; i++) { c.save(); c.rotate((i / 8) * 6.2832); c.translate(0, -R * 0.8); motif(c, 'goz', 0, 0, 3, rgba(L.accent, 0.3)); c.restore(); }
+  motif(c, REGION_MOTIF[a.region]![0], 0, 0, Math.max(6, R / 14), rgba(L.accent, 0.2));
+  for (let i = 0; i < 8; i++) { c.save(); c.rotate((i / 8) * 6.2832); c.translate(0, -R * 0.8); motif(c, 'goz', 0, 0, 3, rgba(L.accent, 0.18)); c.restore(); }
   c.restore();
   // yıpranma ve benek
   for (let i = 0; i < 340; i++) { c.fillStyle = rgba(rng.chance(0.5) ? L.base : L.accent, rng.range(0.04, 0.14)); const s = rng.range(1, 5); c.fillRect(rng.range(-W / 2, W / 2), rng.range(-H / 2, H / 2), s * 1.6, s); }
   for (let i = 0; i < 9; i++) { let x = rng.range(-a.w / 2, a.w / 2), y = rng.range(-a.h / 2, a.h / 2) * SQ, d = `M${x} ${y}`; for (let j = 0; j < 5; j++) { x += rng.range(-34, 34); y += rng.range(-20, 20); d += ` L${x} ${y}`; } line(c, d, rgba(L.base, 0.55), 3); if (a.region === 0 || alt) line(c, d, rgba(L.accent, 0.35), 1); }
+  // kırık döşeme taşları
+  for (let gy = -a.h / 2; gy < a.h / 2; gy += 58) for (let gx = -a.w / 2 - (Math.round(gy / 58) % 2 ? 38 : 0); gx < a.w / 2; gx += 76) {
+    const j = () => rng.range(-7, 7), x = gx, y = gy * SQ, w = 76, h = 58 * SQ;
+    c.fillStyle = rgba(rng.chance(0.5) ? '#000000' : L.ground0, rng.range(0.03, 0.2)); c.strokeStyle = rgba('#000000', 0.42); c.lineWidth = 2.4;
+    c.beginPath(); c.moveTo(x + j(), y + j()); c.lineTo(x + w + j(), y + j()); c.lineTo(x + w + j(), y + h + j()); c.lineTo(x + j(), y + h + j()); c.closePath(); c.fill(); c.stroke();
+  }
+  oldStains(c, a, rng);
   // kenar gölgesi
   c.strokeStyle = rgba(L.base, 0.35); for (const w of [90, 56, 30]) { c.lineWidth = w; c.stroke(top); }
   // kilim bordür
@@ -107,7 +115,7 @@ export function paintArena(a: Arena, alt = false, k = 1.35): ArenaArt {
   for (let i = 0; i < a.poly.length; i++) {
     const p = a.poly[i]!, q = a.poly[(i + 1) % a.poly.length]!, dx = q[0] - p[0], dy = (q[1] - p[1]) * SQ, len = Math.hypot(dx, dy), n = Math.max(1, Math.round(len / 22));
     const ux = dx / len, uy = dy / len, nx = -uy, ny = ux, s = len / n;
-    c.fillStyle = rgba(L.accent, 0.5);
+    c.fillStyle = rgba(L.accent, 0.26);
     for (let j = 0; j < n; j++) {
       const x = p[0] + ux * (j + 0.5) * s, y = p[1] * SQ + uy * (j + 0.5) * s;
       c.beginPath(); c.moveTo(x - ux * s * 0.42 + nx * 3, y - uy * s * 0.42 + ny * 3); c.lineTo(x + ux * s * 0.42 + nx * 3, y + uy * s * 0.42 + ny * 3); c.lineTo(x + nx * 13, y + ny * 13); c.closePath(); c.fill();
@@ -115,13 +123,13 @@ export function paintArena(a: Arena, alt = false, k = 1.35): ArenaArt {
   }
   c.restore();
   c.lineWidth = 7; c.strokeStyle = INK; c.lineJoin = 'round'; c.stroke(top);
-  c.lineWidth = 2.6; c.strokeStyle = rgba(L.rim, 0.85); c.stroke(top);
+  c.lineWidth = 2.6; c.strokeStyle = rgba(L.rim, 0.5); c.stroke(top);
 
   for (const p of a.pits) {
     const y = p.y * SQ, ry = p.r * SQ;
     c.fillStyle = INK; c.beginPath(); c.ellipse(p.x, y, p.r + 6, ry + 6, 0, 0, 6.284); c.fill();
     const pg = c.createRadialGradient(p.x, y + ry * 0.7, 2, p.x, y, p.r);
-    pg.addColorStop(0, a.region === 0 || alt ? mix(L.accent, L.base, 0.35) : a.region === 1 ? '#0e2f38' : '#6b7bd6'); pg.addColorStop(0.6, mix(L.mid, L.base, 0.6)); pg.addColorStop(1, L.void1);
+    pg.addColorStop(0, a.region === 0 || alt ? mix(L.accent, L.base, 0.35) : a.region === 1 ? '#0e2f38' : '#4a52a0'); pg.addColorStop(0.6, mix(L.mid, L.base, 0.6)); pg.addColorStop(1, L.void1);
     c.fillStyle = pg; c.beginPath(); c.ellipse(p.x, y, p.r, ry, 0, 0, 6.284); c.fill();
     c.strokeStyle = rgba(L.rim, 0.55); c.lineWidth = 2; c.beginPath(); c.ellipse(p.x, y, p.r + 3, ry + 3, 0, 3.4, 6.1); c.stroke();
     for (let i = 0; i < 9; i++) { const t = (i / 9) * 6.28 + 0.2; const x0 = p.x + Math.cos(t) * (p.r + 8), y0 = y + Math.sin(t) * (ry + 7); ink(c, `M${x0 - 9} ${y0 + 4} l4 -10 l9 -1 l6 9 l-6 5 z`, mix(L.mid, L.base, 0.3), L.base, rgba(L.rim, 0.5), y0 - 8, y0 + 8, 1.6, 1.2); }
@@ -152,9 +160,9 @@ function edgeProps(c: Ctx, a: Arena, L: Look, rng: Rng): void {
       else { ink(c, 'M-6 6C-12-10-10-26-1-38c-2 14 3 24 9 44z', '#d8c3b4', '#6d4a4c', '#fff2e2', -38, 6, 2.2, 1); }
     } else if (a.region === 1) {
       for (let i = 0; i < 7; i++) { const b = -12 + i * 4, l = rng.range(16, 34); line(c, `M${b} 6 q${rng.range(-5, 5)} ${-l * 0.6} ${rng.range(-13, 13)} ${-l}`, INK, 5); }
-      for (let i = 0; i < 8; i++) { const b = -13 + i * 4, l = rng.range(15, 36); line(c, `M${b} 6 q${rng.range(-5, 5)} ${-l * 0.6} ${rng.range(-13, 13)} ${-l}`, i % 3 ? '#2b7f73' : rgba(L.accent, 0.9), 2); }
+      for (let i = 0; i < 8; i++) { const b = -13 + i * 4, l = rng.range(15, 36); line(c, `M${b} 6 q${rng.range(-5, 5)} ${-l * 0.6} ${rng.range(-13, 13)} ${-l}`, i % 3 ? '#1f4f4a' : rgba(L.accent, 0.7), 2); }
     } else {
-      ink(c, 'M-34 10c-6-12 4-20 13-17 2-13 20-16 27-5 10-4 20 4 17 13 6 4 4 11-3 11h-48c-3 0-5 0-6-2z', '#6d6ad0', '#2c2a70', rgba('#ffffff', 0.7), -20, 10, 2, 1.6);
+      ink(c, 'M-34 10c-6-12 4-20 13-17 2-13 20-16 27-5 10-4 20 4 17 13 6 4 4 11-3 11h-48c-3 0-5 0-6-2z', '#3f3a78', '#15122e', rgba('#c8c0ff', 0.55), -20, 10, 2, 1.6);
       if (rng.chance(0.5)) for (let i = 0; i < 4; i++) { const lx = rng.range(-20, 20), ly = rng.range(-34, -8); ink(c, `M${lx} ${ly} q7 -8 13 -1 q-6 8 -13 1z`, L.accent, '#c78c2e', '#fff7d8', ly - 6, ly + 6, 1.4, 1); }
     }
     c.restore();
@@ -169,10 +177,10 @@ export function drawPillar(c: Ctx, region: number, x: number, y: number, r: numb
       ink(q, 'M-38 14C-44-6-30-20-26-44c-8-10-12-24-9-40 8 10 13 14 19 18 0-20 6-38 18-54 0 18 4 32 12 44 6-6 10-14 11-24 9 14 8 32-2 46 2 24 14 34 15 58-18 12-56 14-76 2z', '#4a2232', '#160910', '#c9707a', -120, 24, 3, 2.6);
       line(q, 'M-20 10C-14-20-10-40-6-70M4 14C6-20 4-50 8-88M20 10C18-10 14-30 12-46', rgba('#ff5a2c', 0.85), 2.4); eye(q, i % 2);
     } else if (region === 1) {
-      ink(q, 'M-26 14C-32-20-30-60-24-90c4-22 40-26 48-2 6 30 8 72 2 102-14 8-40 8-52 0z', '#3f7f7c', '#123238', '#cfe9d8', -110, 20, 3, 2.6);
+      ink(q, 'M-26 14C-32-20-30-60-24-90c4-22 40-26 48-2 6 30 8 72 2 102-14 8-40 8-52 0z', '#34504f', '#0c1c20', '#9fbcae', -110, 20, 3, 2.6);
       line(q, 'M-12-84c6-4 20-4 26 0M-10-74h7M7-74h7M1-74v14M-5-52h12', INK, 3); line(q, 'M-18-34c10 10 28 10 36 0M-6-26v14h14v-14', rgba('#e8c46a', 0.9), 2.4);
     } else {
-      ink(q, 'M-34 14c6-12 14-20 14-42 0-26-6-44-16-60 12 4 20 12 26 22 0-20 6-38 16-52 0 18 2 30 6 42 6-8 14-12 24-14-12 18-18 36-18 62 0 22 8 30 16 42-20 10-50 10-68 0z', '#b98a3c', '#4a2f5c', '#fff0bd', -118, 20, 3, 2.6);
+      ink(q, 'M-34 14c6-12 14-20 14-42 0-26-6-44-16-60 12 4 20 12 26 22 0-20 6-38 16-52 0 18 2 30 6 42 6-8 14-12 24-14-12 18-18 36-18 62 0 22 8 30 16 42-20 10-50 10-68 0z', '#80602f', '#271a38', '#e8cf98', -118, 20, 3, 2.6);
       for (const [a, b] of [[-32, -92], [6, -122], [32, -82], [-10, -106], [18, -104]] as const) ink(q, `M${a} ${b} q9 -10 17 -1 q-8 10 -17 1z`, '#ffe9a8', '#d99a34', '#fffbe6', b - 8, b + 8, 1.6, 1);
     }
   });
@@ -214,7 +222,7 @@ export function drawVoid(c: Ctx, region: number, alt: boolean, W: number, H: num
       for (let i = 0; i < 150; i++) { q.fillStyle = rgba(i % 6 ? '#9fe0d2' : L.accent, r.range(0.15, 0.7)); const s = r.range(1, 3); q.fillRect(r.range(0, 720), r.range(0, 720), s, s); }
     } else {
       for (let i = 0; i < 120; i++) { q.fillStyle = rgba('#ffffff', r.range(0.2, 0.9)); const s = r.range(1, 3); q.fillRect(r.range(0, 720), r.range(0, 720), s, s); }
-      for (let i = 0; i < 13; i++) { const x = r.range(0, 720), y = r.range(0, 720), s = r.range(50, 110), k = i % 2; wrap(x, y, 260, () => { q.fillStyle = rgba(k ? '#6d6ad0' : '#4a47a4', 0.3); for (const [a, b, d] of [[0, 0, 1], [-0.9, 0.2, 0.7], [0.9, 0.18, 0.75], [0.4, -0.35, 0.7], [-0.45, -0.3, 0.62]] as const) { q.beginPath(); q.ellipse(a * s, b * s, d * s, d * s * 0.55, 0, 0, 6.284); q.fill(); } }); }
+      for (let i = 0; i < 13; i++) { const x = r.range(0, 720), y = r.range(0, 720), s = r.range(50, 110), k = i % 2; wrap(x, y, 260, () => { q.fillStyle = rgba(k ? '#37336e' : '#262250', 0.4); for (const [a, b, d] of [[0, 0, 1], [-0.9, 0.2, 0.7], [0.9, 0.18, 0.75], [0.4, -0.35, 0.7], [-0.45, -0.3, 0.62]] as const) { q.beginPath(); q.ellipse(a * s, b * s, d * s, d * s * 0.55, 0, 0, 6.284); q.fill(); } }); }
     }
     v = cv; voids.set(key, v);
   }

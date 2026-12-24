@@ -2,14 +2,15 @@ import { TUNE } from '../data/tuning';
 import { angDiff, hurtPlayer } from './combat';
 import { stepBoss } from './bosses';
 import { updateStatus } from './objects';
-import { collide, edgeDist, freeSpot } from './rooms';
+import { attackerCap, collide, edgeDist, freeSpot } from './rooms';
 import type { Enemy } from './types';
 import type { World } from './world';
 
 const hyp = Math.hypot;
 
+const cap = (w: World): number => (w.boss ? TUNE.attackers.bossAdds + 1 : attackerCap(w.room));
 export function canAttack(w: World, e: Enemy): boolean {
-  return e.cd <= 0 && w.attackers < TUNE.maxAttackers && w.phase === 'fight' && w.player.hp > 0 && w.onScreen(e.x, e.y, -12);
+  return e.cd <= 0 && w.attackers < cap(w) - (e.kind === 'cor' ? 1 : 0) && w.phase === 'fight' && w.player.hp > 0 && w.onScreen(e.x, e.y, -12);
 }
 
 export function go(w: World, e: Enemy, tx: number, ty: number, speed: number, dt: number): void {
@@ -91,7 +92,7 @@ const AI: Partial<Record<Enemy['kind'], AiFn>> = {
   kormos(w, e, dt) {
     const p = w.player, d = hyp(p.x - e.x, p.y - e.y);
     if (e.state === 'windup') {
-      if (e.t >= e.dur) { recover(e, 0.45, w.crng.range(0.5, 1.2)); e.kx += Math.cos(e.ang) * 190; e.ky += Math.sin(e.ang) * 190; halo(w, e); }
+      if (e.t >= e.dur) { recover(e, 0.32, w.crng.range(0.4, 1)); e.kx += Math.cos(e.ang) * 230; e.ky += Math.sin(e.ang) * 230; halo(w, e); }
       return;
     }
     if (e.state === 'recover') { if (e.t >= e.dur) e.state = 'move'; return; }
@@ -103,12 +104,39 @@ const AI: Partial<Record<Enemy['kind'], AiFn>> = {
     }
     if (d > 40) { const a = e.id * 2.4, off = Math.min(70, d * 0.3); go(w, e, p.x + Math.cos(a) * off, p.y + Math.sin(a) * off, e.speed, dt); }
   },
+  cor(w, e, dt) {
+    const p = w.player, d = hyp(p.x - e.x, p.y - e.y);
+    if (e.state === 'windup') { if (e.t >= e.dur) { recover(e, 0.25, w.crng.range(0.6, 1.5)); e.kx += Math.cos(e.ang) * 260; e.ky += Math.sin(e.ang) * 260; } return; }
+    if (e.state === 'recover') { if (e.t >= e.dur) e.state = 'move'; return; }
+    e.face = Math.atan2(p.y - e.y, p.x - e.x);
+    if (d < 46 + e.r && canAttack(w, e)) {
+      e.ang = e.face; windup(w, e, TUNE.minTelegraph);
+      w.hazard(e, { shape: 'cone', x: e.x, y: e.y, r: 54, ang: e.ang, arc: 1.3, windup: e.dur, dmg: e.dmg });
+      return;
+    }
+    // sürü çevreden sarar, zikzak çizerek yaklaşır
+    const a = e.id * 1.9 + Math.sin(e.age * 3 + e.id) * 0.8, off = Math.min(110, d * 0.45);
+    if (d > 30) go(w, e, p.x + Math.cos(a) * off, p.y + Math.sin(a) * off, e.speed, dt);
+  },
+  hortlak(w, e, dt) {
+    const p = w.player, d = hyp(p.x - e.x, p.y - e.y);
+    if (e.state === 'windup') { if (e.t >= e.dur) { recover(e, 0.5, w.crng.range(0.6, 1.3)); e.kx += Math.cos(e.ang) * 300; e.ky += Math.sin(e.ang) * 300; halo(w, e); } return; }
+    if (e.state === 'recover') { if (e.t >= e.dur) e.state = 'move'; return; }
+    e.face = Math.atan2(p.y - e.y, p.x - e.x);
+    if (d < 76 + e.r && canAttack(w, e)) {
+      e.ang = e.face; windup(w, e, 0.62);
+      w.hazard(e, { shape: 'cone', x: e.x, y: e.y, r: 98, ang: e.ang, arc: 1.15, windup: e.dur, dmg: e.dmg });
+      return;
+    }
+    // sendeleyerek yürür: hızı dalgalanır
+    if (d > 44) { const a = e.id * 2.1, off = Math.min(60, d * 0.25); go(w, e, p.x + Math.cos(a) * off, p.y + Math.sin(a) * off, e.speed * (0.75 + 0.45 * Math.max(0, Math.sin(e.age * 5 + e.id))), dt); }
+  },
   kozcu(w, e, dt) {
     const p = w.player, d = hyp(p.x - e.x, p.y - e.y);
     if (e.state === 'windup') {
       if (e.t >= e.dur) {
         const n = e.elite ? [-0.22, 0, 0.22] : [0];
-        for (const o of n) w.enemyShot(e, 'ember', e.ang + o, 165, 11, e.dmg);
+        for (const o of n) w.enemyShot(e, 'ember', e.ang + o, 205, 11, e.dmg);
         recover(e, 0.5, w.crng.range(1.3, 2.1)); halo(w, e);
       }
       return;
@@ -129,7 +157,7 @@ const AI: Partial<Record<Enemy['kind'], AiFn>> = {
     if (e.state === 'windup') { if (e.t >= e.dur) { e.state = 'charge'; e.t = 0; e.dur = 0.85; w.emit('charge', e.x, e.y, { s: 'boynuzlu' }); } return; }
     if (e.state === 'charge') {
       e.x += Math.cos(e.ang) * 520 * dt; e.y += Math.sin(e.ang) * 520 * dt; e.moving = true;
-      if (e.t >= e.dur) { recover(e, 0.6, 1.4); halo(w, e); }
+      if (e.t >= e.dur) { recover(e, 0.45, 1.1); halo(w, e); }
       return;
     }
     if (e.state === 'recover' || e.state === 'stun') { if (e.state === 'recover' && e.t >= e.dur) e.state = 'move'; return; }
@@ -169,7 +197,7 @@ const AI: Partial<Record<Enemy['kind'], AiFn>> = {
       }
       return;
     }
-    if (e.state === 'windup') { if (e.t >= e.dur) { recover(e, 1.3, w.crng.range(1.2, 2)); halo(w, e); } return; }
+    if (e.state === 'windup') { if (e.t >= e.dur) { recover(e, 0.95, w.crng.range(1, 1.7)); halo(w, e); } return; }
     if (e.state === 'recover') { if (e.t >= e.dur) e.state = 'move'; return; }
     e.face = Math.atan2(p.y - e.y, p.x - e.x);
     if (canAttack(w, e)) { e.state = 'vanish'; e.t = 0; e.dur = 0.9; w.attackers++; w.emit('teleport', e.x, e.y, { x2: e.x, y2: e.y, s: 'albasti' }); return; }

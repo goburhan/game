@@ -2,8 +2,8 @@ import { describe, expect, it } from 'vitest';
 import { DIALOGUE, pickLine } from '../src/data/dialogue';
 import { BOON_BY_ID } from '../src/data/boons';
 import { defaultMeta } from '../src/save/store';
-import { TUNE } from '../src/data/tuning';
 import { Bot } from '../src/sim/bot';
+import { attackerCap } from '../src/sim/rooms';
 import { World } from '../src/sim/world';
 import { WEAPON_IDS, arenaWorld, cfg, fight, playRun } from './helpers';
 
@@ -14,8 +14,8 @@ describe('tekrarlanabilirlik', () => {
   });
 });
 describe('adil savaş', () => {
-  for (const room of [3, 6, 9, 12, 15, 18]) it(`oda ${room}: en çok 3 saldıran, her uyarı en az 0,45 sn`, () => {
-    for (const cile of [0, 5]) { const w = arenaWorld(room + 1, 'kilic', room, { cile }); const l = fight(w, 45); expect(l.maxAttackers).toBeLessThanOrEqual(TUNE.maxAttackers); expect([...new Set(l.shortWarn)]).toEqual([]); expect(l.bad).toBe(0); }
+  for (const room of [3, 6, 9, 12, 15, 18]) it(`oda ${room}: saldıran sayısı sınırı aşmaz, her uyarı en az 0,45 sn`, () => {
+    for (const cile of [0, 5]) { const w = arenaWorld(room + 1, 'kilic', room, { cile }); const l = fight(w, 45); expect(l.maxAttackers).toBeLessThanOrEqual(attackerCap(room)); expect([...new Set(l.shortWarn)]).toEqual([]); expect(l.bad).toBe(0); }
   });
   it('tek vuruş oyuncunun canının çoğunu götürmez', () => {
     let worst = 0; for (const room of [1, 6, 11, 12, 17, 18]) { const w = arenaWorld(room, 'kilic', room); for (let i = 0; i < 60 * 40; i++) { w.step({ mx: 0, my: 0, attack: false, special: false, attackDown: false, specialDown: false, dashDown: false, ultDown: false }); for (const e of w.events) if (e.type === 'hurt') worst = Math.max(worst, e.v); w.events.length = 0; } }

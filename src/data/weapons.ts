@@ -15,17 +15,17 @@ export const WEAPONS: Record<WeaponId, WeaponDef> = {
   kilic: {
     id: 'kilic', name: 'Kılıç', epithet: 'Ay Yarığı', desc: 'Dengeli. Geniş yaylar, sağlam bir son vuruş.',
     combo: [s(14, 0.06, 0.08, 0.13, 84, 2.5, 26, 150), s(16, 0.06, 0.08, 0.14, 86, 2.6, 26, 160), s(28, 0.12, 0.1, 0.24, 98, 3.2, 44, 330, true)],
-    moveMul: 0.38, special: { name: 'Dolunay Dönüşü', cd: 2.5, dmg: 30, r: 118, wind: 0.13 },
+    moveMul: 0.62, special: { name: 'Dolunay Dönüşü', cd: 1.8, dmg: 30, r: 118, wind: 0.13 },
   },
   hancer: {
     id: 'hancer', name: 'Çift hançer', epithet: 'Kuzgunlar', desc: 'Çok hızlı. Etkileri çabuk yığar.',
     combo: [s(7, 0.03, 0.05, 0.06, 68, 1.7, 18, 60), s(7, 0.03, 0.05, 0.06, 68, 1.7, 18, 60), s(7, 0.03, 0.05, 0.06, 70, 1.8, 18, 60), s(7, 0.03, 0.05, 0.07, 70, 1.8, 18, 60), s(18, 0.07, 0.08, 0.17, 84, 2.4, 50, 240, true)],
-    moveMul: 0.6, special: { name: 'Kuzgun Uçuşu', cd: 2, dmg: 12, r: 270, wind: 0.08 },
+    moveMul: 0.8, special: { name: 'Kuzgun Uçuşu', cd: 1.4, dmg: 12, r: 270, wind: 0.08 },
   },
   gurz: {
     id: 'gurz', name: 'Gürz', epithet: 'Dağ Kalbi', desc: 'Ağır ve yavaş. Her vuruşu bir deprem.',
     combo: [s(32, 0.19, 0.1, 0.2, 98, 2.9, 34, 360, true), s(50, 0.26, 0.1, 0.3, 88, 6.3, 48, 460, true, 'circle', 52)],
-    moveMul: 0.28, special: { name: 'Yer Sarsıntısı', cd: 3, dmg: 30, r: 100, wind: 0 },
+    moveMul: 0.5, special: { name: 'Yer Sarsıntısı', cd: 2.2, dmg: 30, r: 100, wind: 0 },
   },
 };
 

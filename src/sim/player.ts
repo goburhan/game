@@ -39,7 +39,7 @@ export function comboStep(w: World, i: number): ComboStep {
   const c = WEAPONS[w.cfg.weapon].combo;
   return i < c.length ? c[i]! : RIFT;
 }
-const attackSpeed = (w: World): number => 1 + w.stats.atkSpeed + (w.player.atkBuffT > 0 ? w.player.atkBuff : 0) + (w.player.suretT > 0 ? 0.15 : 0);
+const attackSpeed = (w: World): number => 1 + T.haste + w.frenzy * TUNE.streak.atk + w.stats.atkSpeed + (w.player.atkBuffT > 0 ? w.player.atkBuff : 0) + (w.player.suretT > 0 ? 0.15 : 0);
 export const reach = (w: World): number => (w.charms.has('k_uzun') ? 1.35 : 1) * (w.player.suretT > 0 ? 1.2 : 1);
 
 export function updatePlayer(w: World, inp: Input, dt: number): void {
@@ -80,11 +80,11 @@ export function updatePlayer(w: World, inp: Input, dt: number): void {
   else {
     let k = 1;
     if (p.act === 'attack') k = WEAPONS[w.cfg.weapon].moveMul;
-    else if (p.act === 'special') k = 0.3;
-    else if (p.act === 'charge') k = 0.42;
+    else if (p.act === 'special') k = 0.55;
+    else if (p.act === 'charge') k = 0.55;
     else if (p.act === 'spin') k = 0.85;
     else if (p.act === 'ult') k = 0.15;
-    const sp = T.speed * (1 + w.stats.moveSpeed) * (p.suretT > 0 ? 1.12 : 1) * k;
+    const sp = T.speed * (1 + w.stats.moveSpeed + w.frenzy * TUNE.streak.move) * (p.suretT > 0 ? 1.12 : 1) * k;
     const tx = mx * sp, ty = my * sp;
     const acc = 1 - Math.exp(-dt * (mag > 0.1 ? 18 : 14));
     p.vx += (tx - p.vx) * acc; p.vy += (ty - p.vy) * acc;
