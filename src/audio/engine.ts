@@ -31,6 +31,7 @@ export class AudioEngine {
 
   env(t: number, a: number, peak: number, d: number, out: AudioNode): GainNode { const g = this.ctx!.createGain(); g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(peak, t + a); g.gain.exponentialRampToValueAtTime(0.0001, t + a + d); g.connect(out); return g; }
   tone(type: OscillatorType, f0: number, f1: number, t: number, a: number, peak: number, d: number, out: AudioNode, detune = 0): void {
+    if (f0 > 18000) return; // kulağın duymadığı üst sesler (Ayaz Sureti’nin çanları)
     const o = this.ctx!.createOscillator(); o.type = type; o.detune.value = detune; o.frequency.setValueAtTime(Math.max(20, f0), t); if (f1 !== f0) o.frequency.exponentialRampToValueAtTime(Math.max(20, f1), t + a + d);
     o.connect(this.env(t, a, peak, d, out)); o.start(t); o.stop(t + a + d + 0.03);
   }

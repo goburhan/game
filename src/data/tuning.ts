@@ -43,6 +43,13 @@ export const TUNE = {
   reward: { heal: 30, ember: 14, spring: 25, decline: 25, regionHeal: 15 },
   meta: { base: 12, perRoom: 3, perBoss: 15, win: 60 },
   elite: { hp: 3, dmg: 1.15 },
+  /** Kam asası: mermiler, bıraktıkları yıldızlar ve takımyıldız. */
+  asa: {
+    speed: 660, r: 12, cometSpeed: 480, cometR: 16, boom: 60, side: 5,
+    max: 7, min: 3, life: 8, gap: 44, step: 0.045,
+    line: 16, perStar: 2, width: 18, node: 42, seven: 40, sevenR: 140,
+    orbitR: 74, orbitDmg: 8,
+  },
   /** Patron canı = tablo canı × bu. 50–90 sn'lik savaş hedefini tutturur. */
   bossHp: { tepegoz: 4.2, yelbegen: 3.7, erlik: 4.1 } as Record<string, number>,
 } as const;

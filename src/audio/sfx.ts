@@ -15,7 +15,7 @@ export class Sfx {
     const t = c.currentTime, o = E.sfx, rnd = 0.94 + Math.random() * 0.12;
     let v: number;
     switch (ev.type) {
-      case 'swing': if (!(v = this.gate('swing', 0.05))) return; E.hiss('bandpass', (ev.heavy ? 700 : 1500) * rnd, ev.heavy ? 240 : 520, 1.1, t, 0.015, (ev.heavy ? 0.5 : 0.28) * v, ev.heavy ? 0.2 : 0.11, o); break;
+      case 'swing': if (ev.s === 'shot') { if (!(v = this.gate('shot', 0.06))) return; const n = pent(ev.heavy ? 5 : 10 + ev.y2 * 2); E.tone('triangle', n * 1.5, n, t, 0.003, (ev.heavy ? 0.22 : 0.13) * v, ev.heavy ? 0.3 : 0.13, o); E.hiss('bandpass', ev.heavy ? 900 : 2600, ev.heavy ? 2200 : 4200, 1.6, t, 0.008, (ev.heavy ? 0.34 : 0.17) * v, ev.heavy ? 0.22 : 0.1, o); break; } if (!(v = this.gate('swing', 0.05))) return; E.hiss('bandpass', (ev.heavy ? 700 : 1500) * rnd, ev.heavy ? 240 : 520, 1.1, t, 0.015, (ev.heavy ? 0.5 : 0.28) * v, ev.heavy ? 0.2 : 0.11, o); break;
       case 'spin': if (!(v = this.gate('spin', 0.1))) return; E.hiss('bandpass', 500, 1900, 1.4, t, 0.06, 0.45 * v, 0.2, o); break;
       case 'hit': {
         if (ev.s === 'burn') return;
@@ -40,13 +40,15 @@ export class Sfx {
       case 'hurt': E.tone('sawtooth', 210, 60, t, 0.003, 0.36, 0.24, o); E.hiss('lowpass', 1200, 200, 1, t, 0.002, 0.6, 0.18, o); break;
       case 'shieldHit': if (!(v = this.gate('shield', 0.08))) return; E.tone('sine', ev.flag ? 1300 : 900, ev.flag ? 420 : 860, t, 0.002, 0.2 * v, 0.2, o); break;
       case 'shieldGain': E.tone('sine', pent(10), pent(12), t, 0.03, 0.2, 0.3, o); break;
-      case 'bolt': if (ev.s !== 'ulgen' || !(v = this.gate('bolt', 0.05))) return; E.hiss('highpass', 5200, 1700, 0.8, t, 0.001, 0.24 * v, 0.1, o); E.tone('square', 1500 * rnd, 240, t, 0.001, 0.07 * v, 0.08, o); break;
+      case 'star': if (!(v = this.gate('star', 0.05))) return; E.tone('sine', pent(9 + ev.v), pent(9 + ev.v), t, 0.004, 0.1 * v, 0.22, o); if (ev.v >= 7 && this.gate('seven', 1.2)) for (const [i, d] of [15, 17, 20].entries()) E.tone('sine', pent(d), pent(d), t + 0.06 + i * 0.05, 0.004, 0.1, 0.4, o); break;
+      case 'bolt': if (ev.s === 'star') { E.tone('triangle', pent(10 + ev.v), pent(10 + ev.v), t, 0.003, 0.17, 0.3, o); E.hiss('highpass', 4200, 2400, 0.9, t, 0.002, 0.13, 0.1, o); break; } if (ev.s !== 'ulgen' || !(v = this.gate('bolt', 0.05))) return; E.hiss('highpass', 5200, 1700, 0.8, t, 0.001, 0.24 * v, 0.1, o); E.tone('square', 1500 * rnd, 240, t, 0.001, 0.07 * v, 0.08, o); break;
       case 'strike': if (!(v = this.gate('strike', 0.09))) return; E.hiss('highpass', 6000, 700, 0.6, t, 0.001, 0.5 * v, 0.2, o); E.tone('sine', 120, 34, t, 0.002, (ev.v > 80 ? 1 : 0.5) * v, 0.36, o); break;
       case 'explode': {
         if (!(v = this.gate('ex' + ev.s, 0.09))) return;
         if (ev.s === 'ice') { E.hiss('highpass', 3800, 7200, 1, t, 0.002, 0.26 * v, 0.18, o); E.tone('sine', 1900, 760, t, 0.002, 0.14 * v, 0.2, o); }
         else if (ev.s === 'wind' || ev.s === 'light') { E.hiss('bandpass', 500, 2400, 1, t, 0.03, 0.4 * v, 0.24, o); if (ev.s === 'light') E.tone('sine', pent(15), pent(17), t, 0.01, 0.14, 0.3, o); }
         else if (ev.s === 'steam') { E.hiss('highpass', 1700, 5200, 0.5, t, 0.01, 0.55 * v, 0.55, o); E.tone('sine', 90, 36, t, 0.003, 0.7 * v, 0.35, o); }
+        else if (ev.s === 'star') { E.tone('sine', 170, 44, t, 0.003, 0.6 * v, 0.26, o); E.tone('triangle', pent(12), pent(7), t, 0.003, 0.12 * v, 0.24, o); E.hiss('bandpass', 2600, 500, 1, t, 0.003, 0.3 * v, 0.18, o); }
         else { const b = ev.s === 'meteor' || ev.s === 'drum' ? 1.3 : 1; E.tone('sine', 130, 30, t, 0.003, 0.8 * v * b, 0.42, o); E.hiss('lowpass', 2300, 110, 0.9, t, 0.003, 0.6 * v * b, 0.36, o); }
         break;
       }
@@ -55,7 +57,7 @@ export class Sfx {
       case 'shatter': if (!(v = this.gate('shatter', 0.09))) return; E.hiss('highpass', 4300, 2500, 1.5, t, 0.001, 0.46 * v, 0.22, o); for (let i = 0; i < 3; i++) E.tone('sine', 2200 + Math.random() * 2400, 1500, t + i * 0.03, 0.001, 0.09 * v, 0.12, o); break;
       case 'birdDive': if (!(v = this.gate('bird', 0.14))) return; E.tone('sine', 1500 * rnd, 2400, t, 0.01, 0.07 * v, 0.09, o); break;
       case 'heal': [5, 7, 10].forEach((d, i) => E.tone('sine', pent(d), pent(d), t + i * 0.06, 0.02, 0.17, 0.35, o)); break;
-      case 'pull': E.hiss('bandpass', 1900, 340, 1.6, t, 0.08, 0.5, 0.2, o); break;
+      case 'pull': if (!this.gate('pull', 0.1)) return; E.hiss('bandpass', 1900, 340, 1.6, t, 0.08, 0.5, 0.2, o); break;
       case 'nova': E.hiss('bandpass', 260, 2800, 0.8, t, 0.05, 0.48, 0.5, o); E.tone('sine', 90, 44, t, 0.01, 0.6, 0.5, o); break;
       case 'ult': E.tone('sine', 98, 28, t, 0.003, 1.2, 0.85, o); E.hiss('lowpass', 2700, 80, 1, t, 0.003, 0.7, 0.5, o); [0, 5, 7, 10].forEach((d) => E.tone('sawtooth', pent(d), pent(d), t, 0.02, 0.07, 0.8, o)); break;
       case 'suret': for (let i = 0; i < 8; i++) E.tone('triangle', pent(i + 5), pent(i + 5), t + i * 0.045, 0.01, 0.18, 0.6, o); E.tone('sine', 73, 30, t, 0.004, 1.2, 1.2, o); break;

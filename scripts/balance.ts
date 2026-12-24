@@ -1,11 +1,13 @@
-// Denge ölçümü: botla koşu oynatır, süreleri ve gücü yazar. Çalıştırma: npm run balance
+// Denge ölçümü: botla koşu oynatır, süreleri ve gücü yazar. Çalıştırma: npm run balance -- [tohum] [isabet] [silah]
+import { WEAPON_IDS } from '../src/data/weapons';
 import { World } from '../src/sim/world';
 import { Bot } from '../src/sim/bot';
 import { cfg, playRun } from '../tests/helpers';
 import type { WeaponId } from '../src/sim/types';
 
 const seeds = Number(process.argv[2] ?? 4), skill = Number(process.argv[3] ?? 0.7);
-for (const wp of ['kilic', 'hancer', 'gurz'] as WeaponId[]) for (const imm of [true, false]) for (let s = 1; s <= seeds; s++) {
+const only = process.argv[4] ? [process.argv[4] as WeaponId] : WEAPON_IDS;
+for (const wp of only) for (const imm of [true, false]) for (let s = 1; s <= seeds; s++) {
   const w = new World(cfg(s * 77, wp)); w.immortal = imm;
   let dmg = 0, first = 0, fus = 0, ults = 0, q = 0;
   const bossT: Record<string, number> = {}, rooms: number[] = [];

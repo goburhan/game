@@ -48,4 +48,4 @@ export function fight(w: World, seconds: number, bot = new Bot(0.75)): FightLog 
 export function arenaWorld(seed: number, weapon: WeaponId, room = 9, extra: Partial<RunConfig> = {}): World {
   const w = new World(cfg(seed, weapon, extra)); w.immortal = true; w.debugGoto(room, room % 6 === 0 ? 'boss' : 'room'); return w;
 }
-export const WEAPON_IDS: WeaponId[] = ['kilic', 'hancer', 'gurz'];
+export { WEAPON_IDS } from '../src/data/weapons';

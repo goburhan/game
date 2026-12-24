@@ -2,6 +2,7 @@ import { TUNE } from '../data/tuning';
 import { angDiff, hurtPlayer, targetable } from './combat';
 import { applyBurn, applyChill, shockHit } from './effects';
 import { edgeDist } from './rooms';
+import { cometBoom, holeEnd, starHit } from './stars';
 import type { Bird, Enemy, Hazard, Proj, Zone } from './types';
 import type { World } from './world';
 
@@ -71,7 +72,7 @@ export function updateProjs(w: World, dt: number, edt: number): void {
     const d = q.hostile ? edt : dt;
     q.age += d; q.life -= d;
     if (q.homing > 0 && q.age > 0.18) {
-      const t = q.hostile ? p : w.nearest(q.x, q.y, 420);
+      const t = q.hostile ? p : w.nearest(q.x, q.y, 420, q.hitIds.length ? (e) => !q.hitIds.includes(e.id) : undefined);
       if (t) {
         const sp = Math.min(q.hostile ? 175 : 520, Math.hypot(q.vx, q.vy) + (q.hostile ? 0 : 700 * d));
         const a = Math.atan2(q.vy, q.vx), da = angDiff(Math.atan2(t.y - q.y, t.x - q.x), a);
@@ -81,7 +82,7 @@ export function updateProjs(w: World, dt: number, edt: number): void {
     }
     if (q.kind === 'dagger') { stepDagger(w, q, d); continue; }
     q.x += q.vx * d; q.y += q.vy * d;
-    if (q.life <= 0) { q.active = false; continue; }
+    if (q.life <= 0) { if (q.kind === 'comet' && !q.hostile) cometBoom(w, q); q.active = false; continue; }
     if (q.hostile) {
       if (edgeDist(w.arena, q.x, q.y) < -30) { q.active = false; continue; }
       for (const c of w.arena.pillars) if (Math.hypot(q.x - c.x, q.y - c.y) < c.r + q.r * 0.5) q.active = false;
@@ -94,9 +95,11 @@ function projHit(w: World, q: Proj): void {
   w.query(q.x, q.y, q.r, (e) => {
     if (!q.active || q.hitIds.includes(e.id)) return;
     q.hitIds.push(e.id);
+    if (q.kind === 'comet') { cometBoom(w, q); return; }
     if (q.dsrc === 'lightning') { w.hit(e, q.dmg, { depth: q.depth, src: 'lightning', dir: q.ang, knock: 40, mul: q.mul }); e.shock = TUNE.shock.dur; }
     else w.hit(e, q.dmg, { depth: q.depth, src: q.dsrc, dir: Math.atan2(q.vy, q.vx), knock: q.kind === 'crescent' ? 220 : 70, mul: q.mul });
     if (q.chill) applyChill(w, e, q.chill, q.depth);
+    if (q.kind === 'star') starHit(w, q, e);
     if (q.pierce-- <= 0) q.active = false;
   });
 }
@@ -159,8 +162,13 @@ export function updateZones(w: World, dt: number): void {
         e.kx += Math.cos(a) * 900 * dt; e.ky += Math.sin(a) * 900 * dt;
       });
     }
+    if (z.kind === 'hole') w.query(z.x, z.y, z.r, (e) => {
+      if (e.boss || e.mass > 50) return;
+      const a = Math.atan2(z.y - e.y, z.x - e.x), k = Math.min(1, Math.hypot(z.x - e.x, z.y - e.y) / 40);
+      e.kx += Math.cos(a) * 1500 * k * dt; e.ky += Math.sin(a) * 1500 * k * dt;
+    });
     if (z.tick <= 0 && z.dmg > 0) { z.tick += z.every; w.fx(z.depth, () => tickZone(w, z)); }
-    if (z.life <= 0) { z.active = false; if (z.kind === 'egg') w.addBird('buz', 14, 1); }
+    if (z.life <= 0) { z.active = false; if (z.kind === 'egg') w.addBird('buz', 14, 1); if (z.kind === 'hole') holeEnd(w, z.x, z.y); }
   }
 }
 

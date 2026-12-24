@@ -30,9 +30,18 @@ export class Bot {
     const e = w.nearest(p.x, p.y, 2000);
     if (!e) return i;
     const d = Math.hypot(e.x - p.x, e.y - p.y) - e.r;
+    if (w.cfg.weapon === 'asa') {
+      // uzaktan döner: yaklaşana arkasını dönmeden açılır
+      const s = Math.sin(w.time * 0.5) > 0 ? 1 : -1, a = Math.atan2(p.y - e.y, p.x - e.x);
+      if (d > 230) this.go(w, e.x, e.y); else if (d < 150 && Math.hypot(p.x, p.y) < 260) this.go(w, p.x + Math.cos(a) * 60 - Math.sin(a) * 60 * s, p.y + Math.sin(a) * 60 + Math.cos(a) * 60 * s);
+      else this.go(w, p.x - Math.sin(a) * 60 * s, p.y + Math.cos(a) * 60 * s);
+      i.attack = d < 340;
+      i.specialDown = p.specialCd <= 0 && p.act === 'none' && w.stars.length >= 6;
+    } else {
     if (d > 58) this.go(w, e.x, e.y);
     i.attack = d < 130;
     if (d < 100 && p.specialCd <= 0 && p.act === 'none' && w.tick % 40 < 4) { i.specialDown = true; }
+    }
     i.special = p.act === 'charge' ? p.actT < 0.6 : p.act === 'spin';
     if (p.gauge >= 1 && w.phase !== 'intro') i.ultDown = true;
     if (w.phase === 'fight' && this.dashWait <= 0 && p.dashT <= 0) {

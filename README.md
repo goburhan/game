@@ -26,13 +26,22 @@ Sayfa açılmazsa Windows güvenlik duvarında Node.js’e özel ağ izni ver. T
 | | Dokunmatik | Klavye |
 |---|---|---|
 | Yürü | Sol yarıya dokun, sürükle | WASD ya da oklar |
-| Saldırı | Kılıç düğmesini basılı tut | J |
+| Saldırı | Büyük silah düğmesini basılı tut | J |
 | Özel | Dönen ok düğmesi | K |
 | Atılma | Çift ok düğmesi | Boşluk |
 | Tecelli | Davul düğmesi, dolunca | L |
 | Duraklat | Sağ üst | Esc |
 
 Kırmızı alan parladığı anda atılırsan **kusursuz kaçış** olur: zaman yavaşlar, sıradaki vuruşun iki kat işler. İki tanrıdan ikişer lütuf toplamak bir **Destan** uyandırır.
+
+### Silahlar
+
+| Silah | Tarzı |
+|---|---|
+| Kılıç “Ay Yarığı” | Dengeli, geniş yaylar |
+| Çift hançer “Kuzgunlar” | Çok hızlı, etkileri çabuk yığar |
+| Gürz “Dağ Kalbi” | Ağır ve yavaş, alan hasarı |
+| Kam asası “Yedigen” | Uzaktan yıldız atar, özel saldırı yıldızları bağlar; darbeyi daha ağır alır |
 
 ## Yayınlamak
 

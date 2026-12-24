@@ -1,3 +1,4 @@
+import { WEAPON_IDS } from '../data/weapons';
 import type { RunSave, ShadowRecord, WeaponId } from '../sim/types';
 
 export const SAVE_VERSION = 1;
@@ -38,8 +39,8 @@ export class Saves {
     const d = defaultMeta(calm), raw = this.read(KEY);
     if (!isObj(raw) || raw.v !== SAVE_VERSION) return d;
     const m = merge(d, raw);
-    if (!['kilic', 'hancer', 'gurz'].includes(m.weapon)) m.weapon = 'kilic';
-    if (m.shadow && (!Array.isArray(m.shadow.boons) || typeof m.shadow.region !== 'number' || !['kilic', 'hancer', 'gurz'].includes(m.shadow.weapon))) m.shadow = null;
+    if (!WEAPON_IDS.includes(m.weapon)) m.weapon = 'kilic';
+    if (m.shadow && (!Array.isArray(m.shadow.boons) || typeof m.shadow.region !== 'number' || !WEAPON_IDS.includes(m.shadow.weapon))) m.shadow = null;
     m.cileMax = Math.max(0, Math.min(5, Math.floor(m.cileMax))); m.cile = Math.max(0, Math.min(m.cileMax, Math.floor(m.cile))); m.ember = Math.max(0, m.ember);
     return m;
   }
@@ -49,7 +50,7 @@ export class Saves {
     const o = this.read(RUN);
     if (!isObj(o) || o.v !== SAVE_VERSION || !isObj(o.r)) return null;
     const r = o.r as unknown as RunSave;
-    const ok = Number.isInteger(r.room) && r.room >= 1 && r.room <= 18 && ['room', 'spring', 'boss'].includes(r.stage) && isObj(r.cfg) && ['kilic', 'hancer', 'gurz'].includes(r.cfg.weapon) && isObj(r.cfg.meta)
+    const ok = Number.isInteger(r.room) && r.room >= 1 && r.room <= 18 && ['room', 'spring', 'boss'].includes(r.stage) && isObj(r.cfg) && WEAPON_IDS.includes(r.cfg.weapon) && isObj(r.cfg.meta)
       && [r.boons, r.fusions, r.charms, r.bargains, r.gods, r.pickLog].every(Array.isArray) && r.gods.length === 4 && isObj(r.stats) && [r.hp, r.gauge, r.rng, r.crng, r.ember, r.rerolls].every((n) => typeof n === 'number' && Number.isFinite(n)) && r.hp > 0
       && [...r.boons, ...r.fusions].every((b) => isObj(b) && typeof b.id === 'string' && [1, 2, 3].includes(b.level) && [0, 1, 2, 3].includes(b.rarity));
     return ok ? r : null;

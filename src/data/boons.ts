@@ -188,7 +188,7 @@ export const BOONS: BoonDef[] = [
     hooks: {
       onSpecial(w, i, c) {
         iceSpears(w, c.x, c.y, 8, 15 * i.m, 1);
-        if (L3(i.level)) w.later(0.22, 1, () => iceSpears(w, w.player.x, w.player.y, 8, 15 * i.m, 1, Math.PI / 8));
+        if (L3(i.level)) w.later(0.22, 1, () => { const o = c.far ? c : w.player; iceSpears(w, o.x, o.y, 8, 15 * i.m, 1, Math.PI / 8); });
       },
     },
   },
@@ -255,7 +255,7 @@ export const BOONS: BoonDef[] = [
     lvl3: 'Vuruştan sonra bir kez daha çeker.', nums: [{ k: 'Çekiş hasarı', v: (m) => r0(12 * m) }, { k: 'Çekiş', v: (_, l) => (L3(l) ? '2' : '1') }],
     hooks: {
       onSpecialPre(w, i, c) { pull(w, c.x, c.y, 230, 12 * i.m, 1); },
-      onSpecial(w, i) { if (L3(i.level)) w.later(0.3, 1, () => pull(w, w.player.x, w.player.y, 230, 12 * i.m, 1)); },
+      onSpecial(w, i, c) { if (L3(i.level)) w.later(0.3, 1, () => { const o = c.far ? c : w.player; pull(w, o.x, o.y, 230, 12 * i.m, 1); }); },
     },
   },
   {

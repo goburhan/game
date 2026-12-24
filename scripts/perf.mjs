@@ -1,10 +1,10 @@
-// Başarım ve ses ölçümü: kalabalık odada kare süresi, etkin parçacık ve ses çıkış düzeyi. Kullanım: node scripts/perf.mjs [işlemci yavaşlatma çarpanı] [oda]
+// Başarım ve ses ölçümü: kalabalık odada kare süresi, etkin parçacık ve ses çıkış düzeyi. Kullanım: node scripts/perf.mjs [işlemci yavaşlatma çarpanı] [oda] [silah]
 import { chromium } from 'playwright-core';
 import { preview } from 'vite';
-const rate = Number(process.argv[2] ?? 4), room = Number(process.argv[3] ?? 17);
+const rate = Number(process.argv[2] ?? 4), room = Number(process.argv[3] ?? 17), weapon = process.argv[4] ?? 'kilic';
 const s = await preview({ preview: { port: 4190, open: false }, logLevel: 'silent' }), b = await chromium.launch({ channel: 'chrome', args: ['--autoplay-policy=no-user-gesture-required'] });
 const cx = await b.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, hasTouch: true, isMobile: true }), p = await cx.newPage();
-await p.addInitScript(() => localStorage.setItem('kut.meta', JSON.stringify({ v: 1, runs: 3, intro: true, taught: ['move', 'attack', 'dash'] })));
+await p.addInitScript((weapon) => localStorage.setItem('kut.meta', JSON.stringify({ v: 1, weapon, runs: 3, intro: true, taught: ['move', 'attack', 'dash'] })), weapon);
 await p.goto(s.resolvedUrls.local[0] + '?debug=1&bot=1&seed=5'); await p.getByRole('button', { name: 'Kamp' }).tap(); await p.getByRole('button', { name: 'Göğe tırman' }).tap(); await p.waitForTimeout(500);
 await p.evaluate((room) => { const w = window.kut.debugWorld; w.immortal = true; for (const i of ['u_attack', 'u_p1', 'o_special', 'o_p1', 'm_dash', 'y_ult', 'u_p2']) w.debugBoon(i); w.debugBoon('f_yangin'); w.debugBoon('f_kartal'); w.debugGoto(room, room % 6 ? 'room' : 'boss'); w.player.gauge = 1; }, room);
 const c = await cx.newCDPSession(p); await c.send('Emulation.setCPUThrottlingRate', { rate });

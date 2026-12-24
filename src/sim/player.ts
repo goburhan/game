@@ -3,7 +3,8 @@ import { WEAPONS, type ComboStep } from '../data/weapons';
 import { angDiff, targetable } from './combat';
 import { burst, shoot } from './effects';
 import { collide, inPit } from './rooms';
-import type { Enemy, Input, Player } from './types';
+import { bindStars, starFocus, starShot } from './stars';
+import type { CastCtx, Enemy, Input, Player } from './types';
 import type { World } from './world';
 
 const T = TUNE.player;
@@ -11,7 +12,7 @@ const T = TUNE.player;
 export function makePlayer(): Player {
   return {
     x: 0, y: 0, px: 0, py: 0, vx: 0, vy: 0, face: -Math.PI / 2, r: T.r, hp: T.hp, maxHp: T.hp, shield: 0, shieldT: 0,
-    act: 'none', actT: 0, actHit: false, step: 0, comboT: 0, aim: 0, actDur: 0, chargeV: 0, spinTick: 0, swingId: 0, lungeX: 0, lungeY: 0,
+    act: 'none', actT: 0, actHit: false, step: 0, comboT: 0, aim: 0, actDur: 0, chargeV: 0, spinTick: 0, swingId: 0, lungeX: 0, lungeY: 0, castX: 0, castY: 0,
     dashT: 0, dashAng: 0, dashX: 0, dashY: 0, dashCharges: T.dashCharges, dashRe: 0, dashSpeed: 0, dashHit: [],
     iframes: 0, specialCd: 0, specialMax: 1, gauge: 0, suretT: 0, suretGod: null,
     bufAtk: 0, bufDash: 0, bufSpec: 0, bufUlt: 0, perfectReady: false, perfectSwing: false,
@@ -19,16 +20,17 @@ export function makePlayer(): Player {
   };
 }
 
-/** Nişan yardımı: önce yön konisi, boşsa menzildeki en yakın düşman. */
+const ranged = (w: World): boolean => !!WEAPONS[w.cfg.weapon].ranged;
+/** Nişan yardımı: önce yön konisi, boşsa menzildeki en yakın düşman. Uzaktan vuran silah ekranın dışına nişan almaz. */
 export function pickTarget(w: World, mx: number, my: number, range: number): Enemy | null {
   const p = w.player;
-  const has = Math.hypot(mx, my) > 0.25, a = Math.atan2(my, mx);
+  const far = ranged(w), has = Math.hypot(mx, my) > 0.25, a = Math.atan2(my, mx);
   let cone: Enemy | null = null, cd = Infinity, near: Enemy | null = null, nd = Infinity;
   for (const e of w.enemies) {
-    if (!targetable(e)) continue;
+    if (!targetable(e) || (far && (Math.abs(e.x - p.x) > w.view.hw + e.r || Math.abs(e.y - p.y) > w.view.hh + e.r))) continue;
     const d = Math.hypot(e.x - p.x, e.y - p.y) - e.r;
     if (d < nd && d < range) { nd = d; near = e; }
-    if (has && d < range * 1.25 && d < cd && Math.abs(angDiff(Math.atan2(e.y - p.y, e.x - p.x), a)) <= T.aimCone / 2) { cd = d; cone = e; }
+    if (has && d < range * (far ? 1 : 1.25) && d < cd && Math.abs(angDiff(Math.atan2(e.y - p.y, e.x - p.x), a)) <= T.aimCone / 2) { cd = d; cone = e; }
   }
   return cone ?? near;
 }
@@ -153,12 +155,12 @@ function startAttack(w: World, mx: number, my: number): void {
   p.bufAtk = 0;
   if (p.step >= comboLen(w)) p.step = 0;
   const st = comboStep(w, p.step);
-  const t = pickTarget(w, mx, my, st.range * reach(w) + 110);
+  const far = ranged(w), t = pickTarget(w, mx, my, st.range * reach(w) + (far ? 0 : 110));
   if (t) p.face = Math.atan2(t.y - p.y, t.x - p.x);
   else if (Math.hypot(mx, my) > 0.2) p.face = Math.atan2(my, mx);
   p.aim = p.face;
   const gap = t ? Math.max(0, Math.hypot(t.x - p.x, t.y - p.y) - t.r - p.r - 10) : 40;
-  const lunge = Math.min(gap, st.lunge + (t && gap > st.range * 0.7 ? 34 : 0));
+  const lunge = far ? st.lunge : Math.min(gap, st.lunge + (t && gap > st.range * 0.7 ? 34 : 0));
   p.lungeX = Math.cos(p.aim) * lunge * 13; p.lungeY = Math.sin(p.aim) * lunge * 13;
   p.act = 'attack'; p.actT = 0; p.actHit = false;
   p.actDur = (st.wind + st.act + st.rec) / attackSpeed(w);
@@ -170,6 +172,7 @@ export function swing(w: World, x: number, y: number, ang: number, idx: number, 
   const st = comboStep(w, idx), R = st.range * reach(w), fin = idx === comboLen(w) - 1;
   const cx = x + Math.cos(ang) * st.off, cy = y + Math.sin(ang) * st.off;
   w.emit('swing', cx, cy, { dir: ang, v: R, x2: st.arc, s: st.shape, flag: fin, heavy: st.heavy, id: src === 'shadow' ? 1 : 0, y2: idx });
+  if (st.shape === 'shot') { starShot(w, x, y, ang, idx, st.dmg, R, mul, depth, src); return; }
   const tip = w.charms.has('k_uzun');
   const apply = (e: Enemy) => {
     let m = mul;
@@ -224,7 +227,7 @@ function strikeNow(w: World): void {
   if (w.bargains.has('golge')) {
     const s = p.step;
     w.later(0.16, 1, () => {
-      const t = w.nearest(w.twin.x, w.twin.y, 190);
+      const t = w.nearest(w.twin.x, w.twin.y, ranged(w) ? st.range : 190);
       w.twin.ang = t ? Math.atan2(t.y - w.twin.y, t.x - w.twin.x) : p.face; w.twin.swing = 0.22;
       swing(w, w.twin.x, w.twin.y, w.twin.ang, s, 0.35, 1, 'shadow');
     });
@@ -265,7 +268,9 @@ function stepAct(w: World, inp: Input, dt: number, mx: number, my: number): void
 }
 
 function setCd(w: World, cd: number): void { w.player.specialCd = w.player.specialMax = cd; }
-const castAt = (w: World) => ({ x: w.player.x, y: w.player.y, ang: w.player.aim, finisher: false, r: WEAPONS[w.cfg.weapon].special.r });
+const castAt = (w: World, at?: { x: number; y: number }): CastCtx => ({ x: at?.x ?? w.player.x, y: at?.y ?? w.player.y, ang: w.player.aim, finisher: false, r: WEAPONS[w.cfg.weapon].special.r, far: !!at });
+/** Asanın lütufları oyuncunun değil, takımyıldızın üstünde çalışır. */
+const focus = (w: World): { x: number; y: number } | undefined => (w.cfg.weapon === 'asa' ? starFocus(w) : undefined);
 
 function startSpecial(w: World, mx: number, my: number): void {
   const p = w.player, sp = WEAPONS[w.cfg.weapon].special;
@@ -273,9 +278,10 @@ function startSpecial(w: World, mx: number, my: number): void {
   const t = pickTarget(w, mx, my, sp.r + 60);
   if (t) p.face = Math.atan2(t.y - p.y, t.x - p.x); else if (Math.hypot(mx, my) > 0.2) p.face = Math.atan2(my, mx);
   p.aim = p.face; p.actT = 0; p.actHit = false; p.chargeV = 0;
+  p.castX = t ? t.x : p.x + Math.cos(p.aim) * 170; p.castY = t ? t.y : p.y + Math.sin(p.aim) * 170;
   if (w.cfg.weapon === 'gurz') { p.act = 'charge'; w.emit('charge', p.x, p.y); return; }
   consumePerfect(p);
-  for (const h of w.hooks.onSpecialPre) h.fn(w, h.inst, castAt(w));
+  for (const h of w.hooks.onSpecialPre) h.fn(w, h.inst, castAt(w, focus(w)));
   if (w.cfg.weapon === 'kilic' && w.charms.has('k_donus')) {
     p.act = 'spin'; p.spinTick = sp.wind;
     for (const h of w.hooks.onSpecial) h.fn(w, h.inst, castAt(w));
@@ -293,7 +299,9 @@ function spinHit(w: World, dmg: number, heavy: boolean): void {
 
 function castSpecial(w: World): void {
   const p = w.player, sp = WEAPONS[w.cfg.weapon].special;
+  let at: { x: number; y: number } | undefined;
   if (w.cfg.weapon === 'kilic') { spinHit(w, sp.dmg, true); setCd(w, sp.cd); }
+  else if (w.cfg.weapon === 'asa') { at = bindStars(w, p.perfectSwing ? TUNE.perfect.mult : 1); p.perfectSwing = false; setCd(w, sp.cd); }
   else {
     const mul = p.perfectSwing ? TUNE.perfect.mult : 1;
     p.perfectSwing = false;
@@ -307,7 +315,7 @@ function castSpecial(w: World): void {
       setCd(w, d2cd(w, sp.cd));
     }
   }
-  for (const h of w.hooks.onSpecial) h.fn(w, h.inst, castAt(w));
+  for (const h of w.hooks.onSpecial) h.fn(w, h.inst, castAt(w, at));
 }
 const d2cd = (w: World, cd: number): number => (w.charms.has('h_yerde') ? 0.4 : cd);
 

@@ -12,6 +12,7 @@ import { updateEnemies } from './enemies';
 import type { EventExtra, EventType, GameEvent } from './events';
 import { Grid } from './grid';
 import { threat, turnBack, updateBirds, updateHazards, updateProjs, updateZones } from './objects';
+import { updateStars } from './stars';
 import { boonCard, godCount, makeOffer } from './offers';
 import { makePlayer, updatePlayer } from './player';
 import { Rng } from './rng';
@@ -59,6 +60,8 @@ export class World {
   immortal = false; lastHurt = '';
   streak = 0; streakT = 0; addT = 0;
   drops: { x: number; y: number; t: number; v: number }[] = [];
+  /** Kam asasının yere bıraktığı yıldızlar, düşüş sırasıyla. */
+  stars: { x: number; y: number; t: number }[] = []; starN = 0; orbitA = 0; orbitT = 0;
   edge = 0; edgeTo = 0; edgeTick = 0; dark = 0; blizzard = 0;
   twin = { x: 0, y: 0, px: 0, py: 0, ang: 0, swing: 0 };
   view = { x: 0, y: 0, hw: 230, hh: 420 };
@@ -388,7 +391,7 @@ export class World {
     this.enemies.length = 0; this.queue.length = 0; this.timers.length = 0;
     for (const l of [this.projs, this.hazards, this.zones]) for (const o of l) o.active = false;
     this.doors = []; this.orb = null; this.springAt = null; this.boss = null; this.offer = null; this.offerReq = null; this.pending = [];
-    this.drops.length = 0; this.streak = 0; this.streakT = 0;
+    this.stars.length = 0; this.drops.length = 0; this.streak = 0; this.streakT = 0;
     this.edge = this.edgeTo = 0; this.dark = 0; this.freeze = 0; this.slowT = 0; this.waves = [];
     const p = this.player;
     p.act = 'none'; p.dashT = 0; p.combo = 0; p.suretT = 0; p.suretGod = null; p.slowWorldT = 0; p.dashCharges = this.stats.dashCharges; p.specialCd = 0; p.step = 0; p.lungeX = p.lungeY = 0; p.perfectReady = false;
@@ -580,6 +583,7 @@ export class World {
 
     this.grid.rebuild(this.enemies);
     updatePlayer(this, inp, dt);
+    updateStars(this, dt);
     this.updateTwin(dt);
     updateEnemies(this, dt);
     updateHazards(this, dt * this.worldRate);

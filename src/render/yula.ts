@@ -84,6 +84,12 @@ export function weaponPart(w: WeaponId, L: YulaLook): Part {
     ink(c, 'M6-4C16-7 26-5 34 3C24 4 14 5 6 4Z', blade[0]!, blade[1]!, blade[2]!, -6, 5, 2); line(c, 'M12-1C18-3 24-2 28 0', '#2c3a55', 1.4);
     ink(c, 'M-6-2.4H6V2.4H-6Z', '#2c2238', '#120c1a', '#7a6a9a', -3, 3, 1.5); ink(c, 'M4-6L7-6L7 6L4 6Z', L.trim, '#8a5a20', '#fff3c0', -6, 6, 1.4);
   });
+  if (w === 'asa') return part('wa' + L.key, 92, 44, 32, 22, (c) => {
+    ink(c, 'M-27-2.4H32V2.4H-27Z', '#7a5238', '#2f1c16', '#d9a870', -3, 3, 1.8); line(c, 'M-18-2.4v4.8M-14-2.4v4.8M8-2.4v4.8', L.trim, 1.6);
+    line(c, 'M24 2C22 8 25 11 21 17', L.cape, 2.6); line(c, 'M28 2C28 8 31 10 29 15', '#c8564a', 2.2);
+    ink(c, 'M30-3C32-14 42-19 53-15C44-12 41-6 41 0C41 6 44 12 53 15C42 19 32 14 30 3Z', L.bone, L.bone2, '#ffffff', -18, 18, 2.2);
+    ink(c, 'M50-9L52.4-2.4L58 0L52.4 2.4L50 9L47.6 2.4L42 0L47.6-2.4Z', '#ffffff', L.eye, '#ffffff', -9, 9, 1.4);
+  });
   return part('wg' + L.key, 92, 56, 20, 28, (c) => {
     ink(c, 'M-16-3H44V3H-16Z', '#6b4632', '#2f1c16', '#c79a6a', -3, 3, 2); line(c, 'M-6-3v6M2-3v6M10-3v6', L.trim, 1.6);
     ink(c, 'M40-17L56-21L68-12V12L56 21L40 17C36 6 36-6 40-17Z', L.key === 'y' ? '#9fb0bf' : '#8a5aa8', L.key === 'y' ? '#3c4a5c' : '#2a1238', '#ffffff', -20, 20, 2.8);
@@ -94,7 +100,7 @@ export function weaponPart(w: WeaponId, L: YulaLook): Part {
 export interface YulaState {
   x: number; y: number; face: number; run: number; phase: number; weapon: WeaponId; look: YulaLook; sc: number;
   /** savuruş: 0–1 ilerleme, yoksa -1 */
-  atk: number; wind: number; arc: number; step: number; mode: 'none' | 'arc' | 'smash' | 'spin' | 'charge' | 'cast';
+  atk: number; wind: number; arc: number; step: number; mode: 'none' | 'arc' | 'smash' | 'spin' | 'charge' | 'cast' | 'aim';
   counts: Partial<Record<GodId, number>>; suret: GodId | null; flash: number; squash: number; t: number; dash: number; hurt: number; armed: boolean;
 }
 export const yulaState = (): YulaState => ({ x: 0, y: 0, face: 1.2, run: 0, phase: 0, weapon: 'kilic', look: LOOK_YULA, sc: 1, atk: -1, wind: 0, arc: 2.5, step: 0, mode: 'none', counts: {}, suret: null, flash: 0, squash: 0, t: 0, dash: 0, hurt: 0, armed: true });
@@ -122,12 +128,14 @@ export function drawYula(c: Ctx, s: YulaState, cape: Cape | null): void {
     const rel = k < w ? -0.5 - 0.22 * ease(k / w) : -0.72 + 1.3 * ease((k - w) / 0.26);
     wa = s.face + rel * Math.min(s.arc, 3.6) * dirSign; off = 15;
   } else if (s.mode === 'smash') { const k = s.atk, w = s.wind; wa = k < w ? -1.57 - flip * 0.7 * ease(k / w) : s.face; off = k < w ? 6 : 20; }
+  else if (s.mode === 'aim') { const k = s.atk, w = s.wind, up = s.step === 2 && k < w; wa = up ? -1.57 - flip * 0.6 * ease(k / w) : s.face; off = up ? 6 : k < w ? 4 : 18 - 12 * ease((k - w) / 0.6); }
   else if (s.mode === 'spin') wa = s.face + s.atk * 6.283 * 1.6;
   else if (s.mode === 'charge') wa = -1.57 - flip * (0.5 + Math.sin(s.t * 40) * 0.04 * s.atk);
   else if (s.mode === 'cast') { wa = -1.57; off = 8; }
-  if (!armed) { wa = flip > 0 ? 2.35 - sway * 0.25 : 0.79 + sway * 0.25; off = 10; armed = false; }
+  const staff = s.weapon === 'asa';
+  if (!armed && staff) { wa = -1.57 - flip * 0.24 + sway * 0.07; off = 10; } else if (!armed) { wa = flip > 0 ? 2.35 - sway * 0.25 : 0.79 + sway * 0.25; off = 10; }
   const vx = Math.cos(wa), vy = armed ? Math.sin(wa) * (s.mode === 'charge' || s.mode === 'cast' ? 1 : SQ) : Math.sin(wa);
-  const hx = armed ? vx * off : flip * -10 + sway * 3, hy = -24 + (armed ? vy * off * 0.8 : 4);
+  const hx = armed ? vx * off : flip * (staff ? -15 : -10) + sway * 3, hy = -24 + (armed ? vy * off * 0.8 : 4);
   const wp = weaponPart(s.weapon, L), wr = Math.atan2(vy, vx);
   const weaponBehind = armed ? vy < -0.25 : !back;
 
@@ -139,6 +147,7 @@ export function drawYula(c: Ctx, s: YulaState, cape: Cape | null): void {
   const drawWeapon = (): void => {
     if (!s.armed) return;
     put(c, wp, hx, hy, wr, 1, vx < 0 ? -1 : 1, fl);
+    if (staff) { c.globalCompositeOperation = 'lighter'; glow(c, hx + Math.cos(wr) * 50, hy + Math.sin(wr) * 50, (armed ? 26 : 15) + Math.sin(s.t * 7) * 2, L.eye, armed ? 0.95 : 0.6); c.globalCompositeOperation = 'source-over'; }
     if (s.weapon === 'hancer') { const b = armed ? s.face - (wa - s.face) * 0.7 : 0; const ox = armed ? Math.cos(b) * 12 : flip * 11, oy = -24 + (armed ? Math.sin(b) * 9 : 4), r2 = armed ? Math.atan2(Math.sin(b) * SQ, Math.cos(b)) : flip > 0 ? 0.9 : 2.24; put(c, wp, ox, oy, r2, 1, Math.cos(r2) < 0 ? -1 : 1, fl); }
   };
 

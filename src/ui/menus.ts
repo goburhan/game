@@ -5,7 +5,7 @@ import { FUSIONS } from '../data/fusions';
 import { GODS, GOD_IDS } from '../data/gods';
 import { CILE, NODES } from '../data/meta';
 import { REGIONS } from '../data/regions';
-import { WEAPONS } from '../data/weapons';
+import { WEAPONS, WEAPON_IDS } from '../data/weapons';
 import { drawBoss, drawFoe, sampleFoe } from '../render/foes';
 import { svg } from '../render/icons';
 import { Cape, LOOK_SHADE, drawYula, yulaState } from '../render/yula';
@@ -50,9 +50,9 @@ export class Menus {
     const top = el('div', 'camptop'), ember = el('div', 'ember', `${svg('ember')}<b>${m.ember}</b> köz`), gear = btn('iconbtn', svg('gear'), () => { this.h.tap(); this.h.settings(); }), home = btn('iconbtn', svg('back'), () => { this.h.tap(); this.h.title(); }); gear.setAttribute('aria-label', 'Ayarlar'); home.setAttribute('aria-label', 'Ana ekran'); top.append(home, ember, gear); p.append(top);
     const talk = btn('talk', `<b>Ak Ana</b><span>${line}</span>`, () => { const s = talk.querySelector('span')!; if (talk.classList.contains('gone')) { s.textContent = this.h.talk(); talk.classList.remove('gone'); } else talk.classList.add('gone'); this.h.tap(); }); p.append(talk);
     const bot = el('div', 'campbot'), ws = el('div', 'weapons');
-    for (const id of ['kilic', 'hancer', 'gurz'] as WeaponId[]) {
-      const w = WEAPONS[id], lock = id !== 'kilic' && !m.nodes[id];
-      const b = btn(`wpn${m.weapon === id ? ' sel' : ''}${lock ? ' lock' : ''}`, `<b>${w.epithet}</b><small>${lock ? `${svg('lock')} Fidandan aç` : w.name}</small>`, () => { this.h.tap(); if (lock) { this.tree(); return; } this.h.setWeapon(id); ws.querySelectorAll('.wpn').forEach((x) => x.classList.toggle('sel', x === b)); note.textContent = w.desc; }); ws.append(b);
+    for (const id of WEAPON_IDS) {
+      const w = WEAPONS[id], lock = NODES.some((n) => n.id === id) && !m.nodes[id];
+      const b = btn(`wpn${m.weapon === id ? ' sel' : ''}${lock ? ' lock' : ''}`, `<b>${w.epithet}</b><small>${lock ? `${svg('lock')} Kilitli` : w.name}</small>`, () => { this.h.tap(); if (lock) { this.tree(); return; } this.h.setWeapon(id); ws.querySelectorAll('.wpn').forEach((x) => x.classList.toggle('sel', x === b)); note.textContent = w.desc; }); ws.append(b);
     }
     const note = el('p', 'note', WEAPONS[m.weapon].desc); bot.append(ws, note);
     if (m.cileMax > 0) { const c = el('div', 'cile'), t = el('span'), set = (n: number) => { this.h.setCile(n); t.innerHTML = `<b>Çile ${m.cile}</b> ${CILE[m.cile]}`; }; const a = btn('iconbtn', '−', () => { this.h.tap(); set(Math.max(0, m.cile - 1)); }), z = btn('iconbtn', '+', () => { this.h.tap(); set(Math.min(m.cileMax, m.cile + 1)); }); a.setAttribute('aria-label', 'Çileyi azalt'); z.setAttribute('aria-label', 'Çileyi artır'); c.append(a, t, z); set(m.cile); bot.append(c); }

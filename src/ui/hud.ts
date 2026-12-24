@@ -1,5 +1,6 @@
 import { BOON_BY_ID } from '../data/boons';
 import { GODS } from '../data/gods';
+import { TUNE } from '../data/tuning';
 import { svg } from '../render/icons';
 import type { World } from '../sim/world';
 import { btn, el, powerInfo } from './dom';
@@ -15,7 +16,7 @@ export class Hud {
     this.boss.append(this.bossN, el('div', 'bossback')); this.boss.lastElementChild!.append(this.bossF); this.skip = btn('skip', 'Gücünü dene! <b>Geç ›</b>', onSkip);
     const pause = btn('pausebtn', svg('pause'), onPause); pause.setAttribute('aria-label', 'Duraklat');
     this.root.append(tl, pause, this.boss, this.combo, this.rage, this.ban, this.say, this.skip, this.tip);
-    this.ctl.innerHTML = `<div class="joyzone"></div><div class="joy"><div class="knob"></div></div><div class="btns"><div class="cb atk" data-b="attack">${svg('attack')}</div><div class="cb dash" data-b="dash">${svg('dash')}<i class="pips"></i></div><div class="cb spec" data-b="special">${svg('special')}<i class="cd"></i></div><div class="cb ult" data-b="ult"><i class="gauge"></i>${svg('ult')}</div></div>`;
+    this.ctl.innerHTML = `<div class="joyzone"></div><div class="joy"><div class="knob"></div></div><div class="btns"><div class="cb atk" data-b="attack">${svg('attack')}</div><div class="cb dash" data-b="dash">${svg('dash')}<i class="pips"></i></div><div class="cb spec" data-b="special">${svg('special')}<i class="cd"></i><i class="sky"></i></div><div class="cb ult" data-b="ult"><i class="gauge"></i>${svg('ult')}</div></div>`;
     for (const x of this.ctl.querySelectorAll<HTMLElement>('[data-b]')) this.b[x.dataset.b!] = x;
   }
   private css(e: HTMLElement, k: string, v: string): void { const id = e.className.split(' ')[0]! + k; if (this.cache.get(id) === v) return; this.cache.set(id, v); e.style.setProperty(k, v); }
@@ -26,10 +27,11 @@ export class Hud {
     this.css(this.hp, '--v', r.toFixed(3)); this.css(this.lag, '--v', this.lagV.toFixed(3)); this.css(this.sh, '--v', Math.min(1, p.shield / p.maxHp).toFixed(3)); this.cls(this.root, 'low', r < 0.3 && p.hp > 0);
     const t = `${Math.ceil(Math.max(0, p.hp))} / ${p.maxHp}`; if (this.hpt.textContent !== t) this.hpt.textContent = t;
     const key = w.boons.map((x) => x.id + x.level + x.rarity).join() + w.fusions.length + w.charms.size + w.bargains.size;
-    if (key !== this.key) { this.key = key; const ic = (id: string, lv = 0) => { const i = powerInfo(id); return `<i class="pw${id.startsWith('f_') ? ' fus' : ''}" style="--c:${i.color};--c2:${i.color2}">${svg(i.icon)}${lv > 1 ? `<em>${lv}</em>` : ''}</i>`; }; this.pow.innerHTML = [...w.fusions.map((f) => ic(f.id)), ...w.boons.map((x) => ic(x.id, x.level)), ...[...w.charms].map((c) => ic(c)), ...[...w.bargains].map((c) => ic(c))].join('');
+    if (key !== this.key) { this.key = key; this.b.attack!.innerHTML = svg(w.cfg.weapon === 'asa' ? 'asa' : 'attack'); const ic = (id: string, lv = 0) => { const i = powerInfo(id); return `<i class="pw${id.startsWith('f_') ? ' fus' : ''}" style="--c:${i.color};--c2:${i.color2}">${svg(i.icon)}${lv > 1 ? `<em>${lv}</em>` : ''}</i>`; }; this.pow.innerHTML = [...w.fusions.map((f) => ic(f.id)), ...w.boons.map((x) => ic(x.id, x.level)), ...[...w.charms].map((c) => ic(c)), ...[...w.bargains].map((c) => ic(c))].join('');
       for (const s of ['attack', 'special', 'dash', 'ult'] as const) { const bn = w.slotBoon(s); this.b[s]!.style.setProperty('--c', bn ? GODS[BOON_BY_ID[bn.id]!.god].color : '#bfe9e2'); } }
     this.css(this.b.special!, '--cd', p.specialCd > 0 ? (p.specialCd / p.specialMax).toFixed(2) : '0'); this.css(this.b.ult!, '--g', p.gauge.toFixed(2)); this.cls(this.b.ult!, 'ready', p.gauge >= 1); this.cls(this.b.ult!, 'suret', p.gauge >= 1 && !!w.suretGod());
     const pips = this.b.dash!.querySelector<HTMLElement>('.pips')!, pk = `${p.dashCharges}/${w.stats.dashCharges}`; if (pips.dataset.k !== pk) { pips.dataset.k = pk; pips.innerHTML = Array.from({ length: w.stats.dashCharges }, (_, i) => `<u class="${i < p.dashCharges ? 'f' : ''}"></u>`).join(''); } this.cls(this.b.dash!, 'empty', p.dashCharges === 0);
+    const sky = this.b.special!.querySelector<HTMLElement>('.sky')!, sk = w.cfg.weapon === 'asa' ? String(w.stars.length) : ''; if (sky.dataset.k !== sk) { sky.dataset.k = sk; sky.innerHTML = sk ? Array.from({ length: TUNE.asa.max }, (_, i) => `<u class="${i < w.stars.length ? 'f' : ''}"></u>`).join('') : ''; } this.cls(this.b.special!, 'full', w.stars.length >= TUNE.asa.max);
     const bs = w.boss, show = !!bs && bs.hp > 0 && w.phase === 'fight'; this.cls(this.boss, 'on', show); if (show) { this.css(this.bossF, '--v', Math.max(0, bs.hp / bs.maxHp).toFixed(3)); this.cls(this.boss, 'eye', bs.eye > 0); }
     this.cls(this.combo, 'on', p.combo >= 6); if (p.combo !== this.comboV) { this.comboV = p.combo; if (p.combo >= 6) { this.combo.innerHTML = `<b>${p.combo}</b><span>vuruş</span>`; this.combo.style.setProperty('--k', String(Math.min(1.5, 1 + p.combo / 120))); this.combo.classList.remove('hop'); void this.combo.offsetWidth; this.combo.classList.add('hop'); } }
     this.cls(this.skip, 'on', w.phase === 'taste'); if (this.rageT > 0 && (this.rageT -= dt) <= 0) this.rage.classList.remove('on');

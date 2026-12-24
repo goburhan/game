@@ -31,6 +31,15 @@ Tasarım belgesindeki sayıların yerine, istek üzerine bunlar geçerli.
 - Kan, kül ve kemik izleri tek tuvale basılır; oda bitene kadar kalır.
 - Hava karanlık fantezi türünden, ama yaratıklar, adlar ve çizimler özgün; başka bir oyunun varlığı kullanılmadı.
 
+## Dördüncü silah: Yedigen (24 Aralık 2026)
+Tasarım belgesinde üç silah var; uzaktan vuran kam asası istek üzerine eklendi. Adı, Türk halk göğünde Büyük Ayı’nın yedi yıldızından gelir.
+- Kombo mermiyle vurur: tek yıldız 11, çift yıldız 2 × 7, patlayan kuyruklu yıldız 21. Menzil 330–350; ekranın dışındakine nişan almaz.
+- Değen atışlar yere yıldız bırakır: en çok 7, ömrü 8 saniye. Özel saldırı “Takımyıldız” onları düşüş sırasıyla bağlar, çizgideki herkesi bir kez yakar. Yedi yıldız doluysa ortada 40 hasarlık ek patlama olur. Yerde üçten az yıldız varsa eksikler hedefin çevresinde açılır; özel saldırı hiç boşa gitmez.
+- Uzakta durmanın bedeli: alınan hasar %25 fazla, saldırırken yürüyüş kılıçtakinden biraz yavaş.
+- Özel saldırı lütufları (yangın, mızrak, girdap, hortum) oyuncunun değil, takımyıldızın ortasında çalışır.
+- Baştan açık. Fidana düğüm eklenseydi, fidanını tamamlamış kayıtlarda ağaç yeniden eksik görünürdü.
+- Gölge asa taşıyorsa uzak durur, yıldız atar ve çevrene beş köşeli bir yıldız çizer; kolların arası güvenlidir.
+
 ## Koşu
 - İlk teklif yalnızca saldırı, özel ya da atılma lütfu verir. İlk güç hemen elde hissedilsin diye.
 - Oda ödülü önce bir ışık küresi olarak oyuncuya uçar, ardından kartlar açılır.

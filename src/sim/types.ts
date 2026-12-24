@@ -4,7 +4,7 @@ export type GodId = 'ulgen' | 'od' | 'ayaz' | 'yel' | 'umay';
 export type Slot = 'attack' | 'special' | 'dash' | 'ult';
 export type BoonSlot = Slot | 'passive';
 export type Rarity = 0 | 1 | 2 | 3;
-export type WeaponId = 'kilic' | 'hancer' | 'gurz';
+export type WeaponId = 'kilic' | 'hancer' | 'gurz' | 'asa';
 export type RewardKind = 'boon' | 'charm' | 'heal' | 'ember' | 'bargain' | 'elite';
 export type EnemyKind =
   | 'kormos' | 'cor' | 'hortlak' | 'kozcu' | 'boynuzlu' | 'balbal' | 'albasti' | 'kuzgun' | 'davulcu' | 'yarik'
@@ -30,7 +30,7 @@ export interface Player {
   act: 'none' | 'attack' | 'special' | 'charge' | 'spin' | 'ult';
   actT: number; actHit: boolean; step: number; comboT: number; aim: number;
   actDur: number; chargeV: number; spinTick: number; swingId: number;
-  lungeX: number; lungeY: number;
+  lungeX: number; lungeY: number; castX: number; castY: number;
   dashT: number; dashAng: number; dashX: number; dashY: number; dashCharges: number; dashRe: number; dashSpeed: number;
   dashHit: number[];
   iframes: number; specialCd: number; specialMax: number;
@@ -67,7 +67,7 @@ export interface Hazard {
 }
 
 export type ProjKind =
-  | 'ember' | 'rock' | 'wind' | 'ice' | 'shard' | 'feather' | 'dagger' | 'crescent' | 'spit' | 'orb';
+  | 'ember' | 'rock' | 'wind' | 'ice' | 'shard' | 'feather' | 'dagger' | 'crescent' | 'spit' | 'orb' | 'star' | 'comet';
 export interface Proj {
   active: boolean; kind: ProjKind; hostile: boolean;
   x: number; y: number; px: number; py: number; vx: number; vy: number; ang: number; r: number;
@@ -75,7 +75,7 @@ export interface Proj {
   homing: number; src: string; dsrc: DmgSrc; chill: number; state: number; bounce: number; mul: number; stay: boolean;
 }
 
-export type ZoneKind = 'fire' | 'fireline' | 'tornado' | 'wire' | 'cut' | 'egg';
+export type ZoneKind = 'fire' | 'fireline' | 'tornado' | 'wire' | 'cut' | 'egg' | 'hole';
 export interface Zone {
   active: boolean; kind: ZoneKind; x: number; y: number; x2: number; y2: number; r: number;
   life: number; max: number; tick: number; every: number; dmg: number; depth: number; ang: number; pow: number;
@@ -104,7 +104,8 @@ export interface HitOpts {
 export interface HitCtx {
   e: Enemy; dmg: number; depth: number; src: DmgSrc; crit: boolean; heavy: boolean; finisher: boolean;
 }
-export interface CastCtx { x: number; y: number; ang: number; finisher: boolean; r: number }
+/** far: etki oyuncunun yanında değil, uzaktaki (x, y) noktasında */
+export interface CastCtx { x: number; y: number; ang: number; finisher: boolean; r: number; far?: boolean }
 export interface DashCtx { x0: number; y0: number; x: number; y: number; ang: number }
 
 /** Bir gücün koşudaki örneği: seviye, nadirlik ve küçük sayaçlar. */

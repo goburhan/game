@@ -1,11 +1,14 @@
 import type { CharmDef, WeaponId } from '../sim/types';
+import { TUNE } from './tuning';
 
 export interface ComboStep {
   dmg: number; wind: number; act: number; rec: number; range: number; arc: number;
-  lunge: number; knock: number; heavy: boolean; shape: 'arc' | 'circle' | 'line'; off: number;
+  lunge: number; knock: number; heavy: boolean; shape: 'arc' | 'circle' | 'line' | 'shot'; off: number;
 }
 export interface WeaponDef {
   id: WeaponId; name: string; epithet: string; desc: string; combo: ComboStep[]; moveMul: number;
+  /** Uzaktan vuran silah: hedefe atılmaz, menzili mermininkidir. */ ranged?: boolean;
+  /** Alınan hasarın çarpanı: uzakta durabilmenin bedeli. */ frail?: number;
   special: { name: string; cd: number; dmg: number; r: number; wind: number };
 }
 const s = (dmg: number, wind: number, act: number, rec: number, range: number, arc: number, lunge: number, knock: number, heavy = false, shape: ComboStep['shape'] = 'arc', off = 0): ComboStep =>
@@ -27,7 +30,13 @@ export const WEAPONS: Record<WeaponId, WeaponDef> = {
     combo: [s(32, 0.19, 0.1, 0.2, 98, 2.9, 34, 360, true), s(50, 0.26, 0.1, 0.3, 88, 6.3, 48, 460, true, 'circle', 52)],
     moveMul: 0.5, special: { name: 'Yer Sarsıntısı', cd: 2.2, dmg: 30, r: 100, wind: 0 },
   },
+  asa: {
+    id: 'asa', name: 'Kam asası', epithet: 'Yedigen', desc: 'Uzaktan yıldız atar, özel saldırı onları bağlar. Darbeyi %25 ağır alırsın.', ranged: true, frail: 1.25,
+    combo: [s(11, 0.06, 0.05, 0.13, 350, 0, 0, 70, false, 'shot'), s(7, 0.06, 0.05, 0.14, 350, 0, 0, 70, false, 'shot'), s(21, 0.13, 0.06, 0.25, 330, 0, -9, 260, true, 'shot')],
+    moveMul: 0.6, special: { name: 'Takımyıldız', cd: 2.6, dmg: 0, r: 340, wind: 0.1 },
+  },
 };
+export const WEAPON_IDS = Object.keys(WEAPONS) as WeaponId[];
 
 /** Tılsımlar saldırının biçimini değiştirir; silah kodu bunları kimliğiyle sorar. */
 export const CHARMS: CharmDef[] = [
@@ -43,4 +52,8 @@ export const CHARMS: CharmDef[] = [
   { id: 'g_carpma', weapon: 'gurz', name: 'Savrulan Kaya', desc: 'Vurduğun düşman uçar, çarptığı herkese hasar verir.', nums: [{ k: 'Çarpma', v: () => '24' }] },
   { id: 'g_kalkan', weapon: 'gurz', name: 'Dağ Duruşu', desc: 'Doldururken hasar almazsın, mermiler geldiği yere geri döner.', nums: [{ k: 'Geri dönen mermi', v: () => '30' }] },
   { id: 'g_yarik', weapon: 'gurz', name: 'Toprak Çatlağı', desc: 'Son vuruş zeminde ileri doğru patlayan bir çatlak açar.', nums: [{ k: 'Patlama', v: () => '3 × 34' }] },
+  { id: 's_uclu', weapon: 'asa', name: 'Üç Kollu Işık', desc: 'Her atışın iki yanına birer küçük yıldız daha saçılır.', nums: [{ k: 'Yan yıldız', v: () => '2 × ' + TUNE.asa.side }] },
+  { id: 's_avci', weapon: 'asa', name: 'Av Yıldızı', desc: 'Yıldızların düşmana doğru kıvrılır, vurunca yakındaki başka birine sıçrar.', nums: [{ k: 'Sıçrama', v: () => '2' }] },
+  { id: 's_kara', weapon: 'asa', name: 'Kara Güneş', desc: 'Takımyıldızın ortasında herkesi içine çeken, sonra patlayan bir karanlık açılır.', nums: [{ k: 'Patlama', v: () => '40' }, { k: 'Çekiş', v: () => '1,3 sn' }] },
+  { id: 's_halka', weapon: 'asa', name: 'Dönen Gök', desc: 'Çevrende üç yıldız döner; değdiği düşmanı keser, mermiyi söndürür.', nums: [{ k: 'Değme', v: () => String(TUNE.asa.orbitDmg) }, { k: 'Yıldız', v: () => '3' }] },
 ];

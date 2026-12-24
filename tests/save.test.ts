@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { Saves, defaultMeta, type Store } from '../src/save/store';
+import { WEAPON_IDS } from '../src/data/weapons';
 import { World } from '../src/sim/world';
 import { Bot } from '../src/sim/bot';
 import { cfg, fight, playRun } from './helpers';
@@ -30,7 +31,7 @@ describe('kayıt', () => {
     }
     expect(kept).toBeLessThan(bad.length / 2);
     const m = defaultMeta() as unknown as Record<string, unknown>;
-    for (const k of Object.keys(m)) for (const v of [null, 'x', -5, {}, [], [null, 3]]) { if (k === 'v') continue; const st = mem(); st.d.set('kut.meta', JSON.stringify({ ...m, [k]: v })); const o = new Saves(st).loadMeta(); expect(typeof o.ember).toBe('number'); expect(Array.isArray(o.known)).toBe(true); expect(typeof o.settings.music).toBe('number'); expect(['kilic', 'hancer', 'gurz']).toContain(o.weapon); }
+    for (const k of Object.keys(m)) for (const v of [null, 'x', -5, {}, [], [null, 3]]) { if (k === 'v') continue; const st = mem(); st.d.set('kut.meta', JSON.stringify({ ...m, [k]: v })); const o = new Saves(st).loadMeta(); expect(typeof o.ember).toBe('number'); expect(Array.isArray(o.known)).toBe(true); expect(typeof o.settings.music).toBe('number'); expect(WEAPON_IDS).toContain(o.weapon); }
   });
   it('depolama kapalıyken ya da doluyken hata fırlatmaz', () => {
     const boom = (): never => { throw new Error('kapalı'); }; const s = new Saves({ getItem: boom, setItem: boom, removeItem: boom });

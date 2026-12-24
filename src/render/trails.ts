@@ -18,6 +18,12 @@ export function zigzag(c: Ctx, x1: number, y1: number, x2: number, y2: number, s
 }
 function boltStroke(c: Ctx, w: number, a: number, col: string): void { c.lineJoin = 'round'; c.lineCap = 'round'; c.strokeStyle = rgba(col, 0.32 * a); c.lineWidth = w * 4; c.stroke(); c.strokeStyle = rgba(col, 0.8 * a); c.lineWidth = w * 1.8; c.stroke(); c.strokeStyle = `rgba(255,255,255,${a})`; c.lineWidth = w * 0.8; c.stroke(); }
 
+/** Dört kollu yıldız; asanın mermisi, yerdeki yıldızlar ve takımyıldız bunu kullanır. */
+export function star4(c: Ctx, x: number, y: number, r: number, rot: number, col: string, a = 1): void {
+  c.save(); c.translate(x, y); c.rotate(rot);
+  for (const [k, f] of [[1, rgba(col, 0.9 * a)], [0.6, `rgba(255,255,255,${a})`]] as const) { const R = r * k, q = R * 0.24; c.fillStyle = f; c.beginPath(); for (let i = 0; i < 8; i++) { const g = i * 0.7854, l = i % 2 ? q : R; c.lineTo(Math.cos(g) * l, Math.sin(g) * l); } c.closePath(); c.fill(); }
+  c.restore();
+}
 /** Silahın ardında kalan kalın hilal iz. */
 function slash(c: Ctx, f: Fx, q: number): void {
   const sweep = easeOut(Math.min(1, q * 2.6)), fade = q < 0.35 ? 1 : 1 - (q - 0.35) / 0.65, sgn = f.seed % 2 ? -1 : 1;
@@ -54,6 +60,7 @@ export function drawFx(c: Ctx, f: Fx, ground: boolean): void {
     case 'rift': { const e = Math.min(1, q * 5), l = f.r * e, w = 34 * out; c.save(); c.translate(f.x, f.y * SQ - 24); c.rotate(Math.atan2(Math.sin(f.dir) * SQ, Math.cos(f.dir))); for (const [k, col, a] of [[1.7, f.color, 0.4], [1, f.color, 0.9], [0.4, '#ffffff', 1]] as const) { c.fillStyle = rgba(col, a * out); c.beginPath(); c.moveTo(0, 0); c.quadraticCurveTo(l * 0.5, -w * k, l, 0); c.quadraticCurveTo(l * 0.5, w * k, 0, 0); c.fill(); } c.restore(); break; }
     case 'spin': { const e = easeOut(Math.min(1, q * 1.8)); c.save(); c.translate(f.x, f.y * SQ - 18); c.scale(1, SQ); for (let i = 0; i < 3; i++) { const a = f.dir + e * 5.4 + i * 2.094; for (const [w, col, al] of [[26, f.color, 0.35], [12, f.color, 0.8], [4, '#ffffff', 0.95]] as const) { c.strokeStyle = rgba(col, al * out); c.lineWidth = w * out + 1; c.lineCap = 'round'; c.beginPath(); c.arc(0, 0, f.r * (0.72 + 0.2 * e) - w * 0.2, a, a + 1.75); c.stroke(); } } c.restore(); break; }
     case 'bolt': { const sd = f.seed + Math.floor(f.t * 30); zigzag(c, f.x, f.y * SQ - 26, f.x2, f.y2 * SQ - 26, sd, f.big ? 15 : 10); boltStroke(c, (f.big ? 4 : 2.8) * (0.5 + out * 0.5), out, f.color); glow(c, f.x2, f.y2 * SQ - 26, 34, f.color, out); break; }
+    case 'beam': { const e = easeOut(Math.min(1, q * 5)), Y = f.y * SQ - 14, X2 = f.x + (f.x2 - f.x) * e, Y2 = Y + (f.y2 - f.y) * SQ * e, w = 16 * out; c.lineCap = 'round'; for (const [k, col, a] of [[1.9, f.color, 0.3], [0.9, f.color, 0.85], [0.35, '#ffffff', 1]] as const) { c.strokeStyle = rgba(col, a * out); c.lineWidth = w * k + 0.5; c.beginPath(); c.moveTo(f.x, Y); c.lineTo(X2, Y2); c.stroke(); } glow(c, f.x, Y, 46, f.color, out); star4(c, f.x, Y, 30 * (0.5 + out * 0.6), q * 1.4, f.color, out); break; }
     case 'cut': { c.strokeStyle = rgba(f.color, out); c.lineWidth = 7 * out; c.lineCap = 'round'; c.beginPath(); c.moveTo(f.x, f.y * SQ - 20); c.lineTo(f.x2, f.y2 * SQ - 20); c.stroke(); c.strokeStyle = `rgba(255,255,255,${out})`; c.lineWidth = 2.5 * out; c.stroke(); break; }
     case 'strike': {
       const sd = f.seed + Math.floor(f.t * 26), y = f.y * SQ; const big = f.r > 80;

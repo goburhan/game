@@ -3,7 +3,7 @@ import { WEAPONS } from '../data/weapons';
 import { hurtPlayer } from './combat';
 import { faceTo, go } from './enemies';
 import { collide, edgeDist, freeSpot } from './rooms';
-import type { Enemy, EnemyKind } from './types';
+import type { Enemy, EnemyKind, WeaponId } from './types';
 import type { World } from './world';
 
 /*
@@ -60,7 +60,7 @@ function move(w: World, e: Enemy, dt: number): void {
   }
   if (e.state !== 'move') return;
   faceTo(e, p.x, p.y, 1 - Math.exp(-dt * 7));
-  const near = e.kind === 'yelbegen' ? 190 : e.kind === 'tepegoz' ? 100 : e.kind === 'erlik' ? 150 : 90;
+  const near = e.kind === 'yelbegen' ? 190 : e.kind === 'tepegoz' ? 100 : e.kind === 'erlik' ? 150 : shadeWeapon(w, e) === 'asa' ? 200 : 90;
   if (d > near) go(w, e, p.x, p.y, e.speed * (e.phase === 2 ? 1.2 : 1), dt);
   else if (e.kind !== 'tepegoz' && e.kind !== 'yelbegen') { const s = Math.sin(e.age * 0.7) > 0 ? 1 : -1; go(w, e, e.x - (p.y - e.y) * s, e.y + (p.x - e.x) * s, e.speed * 0.6, dt); }
 }
@@ -264,8 +264,31 @@ function* eSpiral(w: World, e: Enemy): Script {
 }
 
 // ───────── Gölgen (ve Erlik’in çağırdığı ikiz)
+const shadeWeapon = (w: World, e: Enemy): WeaponId => (e.kind === 'golge' ? w.cfg.shadow?.weapon ?? 'kilic' : w.cfg.weapon);
+/** Asalı gölge: dibine girilirse geri açılır, senin kombonu uzaktan atar. */
+function* gStars(w: World, e: Enemy): Script {
+  if (hyp(w.player.x - e.x, w.player.y - e.y) < 130) yield* gDash(w, e, -150);
+  for (const [i, offs] of [[0], [-0.12, 0.12], [-0.34, 0, 0.34]].entries()) {
+    e.state = 'swing'; e.n = i; e.atkT = 0; e.dur = 0.5; e.ang = e.face = aim(w, e); tele(w, e);
+    for (const o of offs) w.hazard(e, { shape: 'line', x: e.x, y: e.y, len: 340, w: 22, ang: e.ang + o, windup: 0.5, dmg: 0, visual: true });
+    yield 0.5;
+    for (const o of offs) w.enemyShot(e, 'spit', e.ang + o, 320, 10, e.dmg * (i === 2 ? 1 : 0.8));
+    yield 0.14;
+  }
+  yield 0.5;
+}
+/** Oyuncunun çevresine beş köşeli bir yıldız çizer; kolların arası güvenlidir. */
+function* gConstellation(w: World, e: Enemy): Script {
+  const p = w.player, x = p.x + p.vx * 0.2, y = p.y + p.vy * 0.2, a0 = w.crng.range(0, 6.28), R = 150;
+  e.state = 'cast'; e.atkT = 0; e.dur = 0.95; e.face = aim(w, e); tele(w, e);
+  const at = (k: number): [number, number] => [x + Math.cos(a0 + k * 1.2566) * R, y + Math.sin(a0 + k * 1.2566) * R];
+  for (let k = 0; k < 5; k++) { const [x1, y1] = at(k), [x2, y2] = at(k + 2); w.hazard(e, { shape: 'line', x: x1, y: y1, len: hyp(x2 - x1, y2 - y1), w: 20, ang: Math.atan2(y2 - y1, x2 - x1), windup: 0.95, dmg: e.dmg * 1.1 }); }
+  w.hazard(e, { shape: 'circle', x, y, r: 42, windup: 0.95, dmg: e.dmg * 1.1 });
+  yield 1.4;
+}
 function* gCombo(w: World, e: Enemy): Script {
-  const wp = e.kind === 'golge' ? (w.cfg.shadow?.weapon ?? 'kilic') : w.cfg.weapon;
+  const wp = shadeWeapon(w, e);
+  if (wp === 'asa') { yield* gStars(w, e); return; }
   yield* gDash(w, e, 70);
   const steps = WEAPONS[wp].combo, n = wp === 'hancer' ? 4 : steps.length;
   const t = wp === 'hancer' ? 0.45 : wp === 'kilic' ? 0.5 : 0.75;
@@ -281,13 +304,15 @@ function* gCombo(w: World, e: Enemy): Script {
 }
 function* gDash(w: World, e: Enemy, stop: number): Script {
   const d = hyp(w.player.x - e.x, w.player.y - e.y);
-  if (d < stop + 40) return;
-  const a = aim(w, e) + w.crng.range(-0.3, 0.3), s = Math.min(150, d - stop);
+  if (stop > 0 && d < stop + 40) return;
+  // stop eksiyse o kadar geri açılır
+  const a = aim(w, e) + (stop < 0 ? Math.PI : 0) + w.crng.range(-0.3, 0.3), s = stop < 0 ? -stop : Math.min(150, d - stop);
   e.state = 'dash'; e.face = a; w.emit('dash', e.x, e.y, { dir: a, id: e.id });
   for (let i = 0; i < 9; i++) { e.x += (Math.cos(a) * s) / 9; e.y += (Math.sin(a) * s) / 9; collide(w.arena, e, e.r, true); yield 0.018; }
 }
 function* gSpecial(w: World, e: Enemy): Script {
-  const wp = e.kind === 'golge' ? (w.cfg.shadow?.weapon ?? 'kilic') : w.cfg.weapon;
+  const wp = shadeWeapon(w, e);
+  if (wp === 'asa') { yield* gConstellation(w, e); return; }
   if (wp === 'hancer') {
     e.state = 'swing'; e.atkT = 0; e.dur = 0.5; e.ang = e.face = aim(w, e); tele(w, e);
     w.hazard(e, { shape: 'line', x: e.x, y: e.y, len: 300, w: 30, ang: e.ang, windup: 0.5, dmg: 0, visual: true });

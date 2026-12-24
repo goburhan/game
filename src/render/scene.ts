@@ -4,6 +4,7 @@ import { TUNE } from '../data/tuning';
 import type { GameEvent } from '../sim/events';
 import { ringRadius } from '../sim/objects';
 import { comboStep } from '../sim/player';
+import { orbitAt } from '../sim/stars';
 import type { Enemy, GodId, Hazard, Proj, Zone } from '../sim/types';
 import type { World } from '../sim/world';
 import { drawGate, drawPillar, drawVoid, paintArena, type ArenaArt } from './arena';
@@ -13,7 +14,7 @@ import { FOE_COLOR, drawBoss, drawFoe } from './foes';
 import { drawIcon } from './icons';
 import { Particles } from './particles';
 import { INK, dot, glow, ink, makeCanvas, part, put, rgba, shadow, type Ctx } from './sprites';
-import { drawFx, drawNum, zigzag, type Fx, type Num } from './trails';
+import { drawFx, drawNum, star4, zigzag, type Fx, type Num } from './trails';
 import { Cape, LOOK_SHADE, LOOK_YULA, drawYula, weaponPart, yulaState } from './yula';
 
 const SQ = TUNE.squash;
@@ -51,14 +52,15 @@ export class Scene {
     for (let i = 0; i < n; i++) this.ps.add('spark', x, y, z, dir + (Math.random() - 0.5) * spread, sp * (0.4 + Math.random()), (Math.random() - 0.2) * sp * 0.45, 0.18 + Math.random() * 0.26, size * (0.7 + Math.random() * 0.7), color, 420, 3.4);
   }
   /** Saldırı lütfunun rengi, yoksa ay ışığı. */
-  private atkColor(w: World, slot: 'attack' | 'special' = 'attack'): string { const g = w.player.suretGod ?? w.slotGod(slot); return g ? GODS[g].color : '#9ff5ea'; }
+  private atkColor(w: World, slot: 'attack' | 'special' = 'attack'): string { const g = w.player.suretGod ?? w.slotGod(slot); return g ? GODS[g].color : w.cfg.weapon === 'asa' ? '#b9a4ff' : '#9ff5ea'; }
 
   onEvent(w: World, e: GameEvent): void {
     const cam = this.cam, god = (GODS as Record<string, { color: string }>)[e.s]?.color;
     switch (e.type) {
       case 'swing': {
         const col = e.id === 1 ? '#c79aff' : this.atkColor(w);
-        if (e.s === 'line') this.push('rift', e.x, e.y, 0.32, col, { r: e.v, dir: e.dir });
+        if (e.s === 'shot') { const x = e.x + Math.cos(e.dir) * 52, y = e.y + Math.sin(e.dir) * 52; this.push('puff', x, y, 0.14, col, { r: e.heavy ? 46 : 28 }); this.burst(x, y, e.heavy ? 8 : 4, col, 220, 5, e.dir, 1.1); if (e.heavy) cam.kick(e.dir + Math.PI, 4); }
+        else if (e.s === 'line') this.push('rift', e.x, e.y, 0.32, col, { r: e.v, dir: e.dir });
         else if (e.s === 'circle') { this.push('quake', e.x, e.y, 0.5, col, { r: e.v }); this.push('boom', e.x, e.y, 0.3, col, { r: e.v * 0.9 }); }
         else this.push('slash', e.x, e.y, e.heavy ? 0.26 : 0.19, col, { r: e.v, dir: e.dir, arc: e.x2, big: e.heavy, seed: e.y2 });
         break;
@@ -79,11 +81,12 @@ export class Scene {
       case 'hurt': this.hurtA = 1; cam.shake += 8; if (e.dir) cam.kick(e.dir, 9); this.burst(e.x, e.y, 10, '#ff8a7a', 260, 6, e.dir, 2); this.nums.push({ x: e.x, y: e.y, v: e.v, t: 0, id: -1, crit: false, color: '#ff7a6a', pop: 1, big: false }); break;
       case 'shieldHit': this.burst(e.x, e.y, e.flag ? 12 : 4, '#ffe9a8', 220, 5); if (e.flag) this.push('nova', e.x, e.y, 0.25, '#ffe9a8', { r: 46 }); break;
       case 'shieldGain': this.push('nova', e.x, e.y, 0.35, '#ffb3e6', { r: 60 }); break;
-      case 'bolt': if (e.s === 'yel' || e.s === 'dagger') this.push('cut', e.x, e.y, 0.16, e.s === 'yel' ? '#7dffb8' : '#bff5ea', { x2: e.x2, y2: e.y2 }); else this.push('bolt', e.x, e.y, 0.2, '#8fd3ff', { x2: e.x2, y2: e.y2, big: e.v > 20 }); break;
+      case 'star': this.push('puff', e.x, e.y, 0.3, this.atkColor(w, 'special'), { r: 34 }); if (e.v >= TUNE.asa.max) this.push('nova', e.x, e.y, 0.35, this.atkColor(w, 'special'), { r: 60 }); break;
+      case 'bolt': if (e.s === 'star') { this.push('beam', e.x, e.y, 0.5, this.atkColor(w, 'special'), { x2: e.x2, y2: e.y2 }); break; } if (e.s === 'yel' || e.s === 'dagger') this.push('cut', e.x, e.y, 0.16, e.s === 'yel' ? '#7dffb8' : '#bff5ea', { x2: e.x2, y2: e.y2 }); else this.push('bolt', e.x, e.y, 0.2, '#8fd3ff', { x2: e.x2, y2: e.y2, big: e.v > 20 }); break;
       case 'strike': this.push('strike', e.x, e.y, 0.3, '#8fd3ff', { r: e.v }); this.push('scorch', e.x, e.y, 1.1, 'rgba(8,14,30,.8)', { r: e.v * 0.5 }); this.burst(e.x, e.y, 8, '#8fd3ff', 300, 5); if (e.v > 80) { cam.shake += 5; this.setFlash('#8fd3ff', 0.16); } break;
       case 'explode': {
         const C: Record<string, string> = { fire: '#ff9a2e', meteor: '#ffb347', ice: '#d6f4ff', steam: '#f2f6ff', wind: '#7dffb8', light: '#ffb3e6', drum: '#9ff5ea', quake: '#e8c890', fusion: '#ffd24a' };
-        const col = C[e.s] ?? '#ffffff'; this.push('boom', e.x, e.y, e.s === 'drum' ? 0.55 : 0.4, col, { r: e.v, s: e.s }); this.burst(e.x, e.y, e.s === 'meteor' ? 18 : 9, col, 340, 6);
+        const col = e.s === 'star' ? this.atkColor(w) : e.s === 'yedigen' ? this.atkColor(w, 'special') : C[e.s] ?? '#ffffff'; if (e.s === 'yedigen') { this.push('pillar', e.x, e.y, 0.4, col, { r: 54 }); this.push('nova', e.x, e.y, 0.45, col, { r: e.v * 1.1 }); cam.shake += 5; } this.push('boom', e.x, e.y, e.s === 'drum' ? 0.55 : 0.4, col, { r: e.s === 'yedigen' ? e.v * 0.5 : e.v, s: e.s }); this.burst(e.x, e.y, e.s === 'meteor' ? 18 : 9, col, 340, 6);
         if (e.s === 'steam') for (let i = 0; i < 12; i++) this.ps.add('smoke', e.x, e.y, 10, Math.random() * 6.28, 60 + Math.random() * 150, 40, 0.7 + Math.random() * 0.4, 26, '#e8f0ff', -30, 2.4);
         if (e.s === 'fire' || e.s === 'meteor') this.push('scorch', e.x, e.y, 1.6, 'rgba(20,8,4,.85)', { r: e.v * 0.7 });
         if (e.s === 'meteor' || e.s === 'drum') cam.shake += 7; else cam.shake += 2; break;
@@ -179,6 +182,7 @@ export class Scene {
     if (w.edge > 2) this.edge(c, w);
     for (const f of this.fx) drawFx(c, f, true);
     for (const z of w.zones) if (z.active) this.zone(c, z);
+    if (w.stars.length) this.stars(c, w);
     if (w.blizzard > 0.05 && w.fusions.some((f) => f.id === 'f_tipi')) this.blizzard(c, px, py, w.blizzard);
     if (this.opts.quality < 2) { c.globalCompositeOperation = 'lighter'; glow(c, px, py * SQ, this.mini ? 150 : 235 + Math.sin(this.time * 9) * 6, w.player.suretGod ? GODS[w.player.suretGod].color : this.mini ? '#7fd8e8' : '#ff9a55', this.mini ? 0.26 : 0.3, 0.75); if (!this.mini) for (const t of this.torches) if (w.onScreen(t.x, t.y, 160)) glow(c, t.x, t.y * SQ, 150 + Math.sin(this.time * 8 + t.x) * 8, TORCH[w.region]!, 0.32, 0.7); c.globalCompositeOperation = 'source-over'; }
     if (this.darkA < 0.05) for (const h of w.hazards) if (h.active) this.hazard(c, h);
@@ -193,6 +197,7 @@ export class Scene {
     for (const k of this.corpses) L.push({ y: k.y, f: () => { c.save(); c.globalAlpha = 1 - k.t / 0.22; const s = 1 + k.t * 1.6; c.translate(k.x, k.y * SQ); c.scale(s, 1 / s); drawFoe(c, k.e, 0, 0, this.time); c.restore(); } });
     for (const e of w.enemies) { if (!e.alive || (!e.boss && !see(e.x, e.y))) continue; const x = lerp(e.px, e.x, a), y = lerp(e.py, e.y, a); L.push({ y: e.flying ? y + 12 : y, f: () => this.enemy(c, w, e, x, y, px, py) }); }
     for (const q of w.projs) if (q.active) L.push({ y: q.y, f: () => this.proj(c, w, q, lerp(q.px, q.x, a), lerp(q.py, q.y, a)) });
+    if (w.charms.has('s_halka')) for (let k = 0; k < 3; k++) { const o = orbitAt(w, k), ox = o.x - p.x + px, oy = o.y - p.y + py; L.push({ y: oy, f: () => { const col = this.atkColor(w); c.globalCompositeOperation = 'lighter'; glow(c, ox, oy * SQ - 18, 30, col, 0.8); star4(c, ox, oy * SQ - 18, 17, this.time * 6, col); c.globalCompositeOperation = 'source-over'; } }); }
     for (const b of w.birds) if (b.active) L.push({ y: b.y, f: () => this.bird(c, w, b.kind, lerp(b.px, b.x, a), lerp(b.py, b.y, a), b.state === 'orbit' ? Math.cos(b.ang + 1.57) : b.vx, b.state !== 'orbit', b.ang) });
     if (w.orb) { const o = w.orb; L.push({ y: o.y, f: () => this.orb(c, o.x, o.y, o.kind, o.god) }); }
     if (w.bargains.has('golge')) L.push({ y: lerp(w.twin.py, w.twin.y, a), f: () => this.twin(c, w, a) });
@@ -222,6 +227,7 @@ export class Scene {
     for (const e of w.enemies) if (e.alive && !e.hidden && !e.boss && (e.elite || e.state === 'windup' || e.burn > 0 || e.kind === 'kozcu')) D.light(e.x, e.y * SQ - 24, e.elite ? 110 : 72, 0.7);
     for (const h of w.hazards) if (h.active) { const R = h.shape === 'line' ? h.len * 0.5 : h.shape === 'ring' ? 0 : h.r, k = h.shape === 'circle' ? 0 : 0.5; if (R) D.light(h.x + Math.cos(h.ang) * R * (h.shape === 'line' ? 1 : k), (h.y + Math.sin(h.ang) * R * (h.shape === 'line' ? 1 : k)) * SQ, R * 1.35 + 20, 0.75); else D.light(h.x, h.y * SQ, Math.max(h.r, h.r2) * 1.3, 0.6); }
     for (const o of w.projs) if (o.active) D.light(o.x, o.y * SQ - 18, 62, 0.8);
+    for (const o of w.stars) D.light(o.x, o.y * SQ - 10, 58, 0.65);
     for (const o of w.drops) D.light(o.x, o.y * SQ - 10, 46, 0.7);
     for (const z of w.zones) if (z.active) D.light(z.kind === 'wire' || z.kind === 'fireline' ? (z.x + z.x2) / 2 : z.x, (z.kind === 'wire' || z.kind === 'fireline' ? (z.y + z.y2) / 2 : z.y) * SQ, 60 + z.r * 1.5, 0.8);
     if (q < 3) for (const f of this.fx) { if (f.kind === 'ghost' || f.kind === 'scorch') continue; const k = 1 - f.t / f.life; D.light(f.x, f.y * SQ - 16, Math.min(330, 50 + f.r * 1.4), k * 0.9); if (f.kind === 'bolt') D.light(f.x2, f.y2 * SQ - 16, 90, k); }
@@ -237,7 +243,7 @@ export class Scene {
     const p = w.player, s = this.ys;
     s.x = x; s.y = y; s.look = LOOK_YULA; s.weapon = w.cfg.weapon; s.t = this.time; s.phase = this.phase; s.run = p.dashT > 0 ? 0.3 : Math.min(1, Math.hypot(p.vx, p.vy) / 200); s.face = p.act === 'none' ? p.face : p.aim;
     s.dash = p.dashT > 0 ? 1 : 0; s.hurt = p.hurtT > 0 ? p.hurtT * 2 : 0; s.flash = p.hurtT > 0.25 ? 1 : 0; s.suret = p.suretT > 0 ? p.suretGod : null; s.sc = s.suret ? TUNE.suret.scale : 1; s.counts = this.counts(w); s.step = p.step; s.squash = 0; s.mode = 'none'; s.atk = -1; s.armed = true;
-    if (p.act === 'attack') { const st = comboStep(w, p.step), tot = st.wind + st.act + st.rec; s.atk = p.actT / p.actDur; s.wind = st.wind / tot; s.arc = st.arc; s.mode = st.shape === 'arc' ? 'arc' : 'smash'; s.squash = s.atk < s.wind ? -0.35 : Math.max(0, 0.7 - (s.atk - s.wind) * 3); }
+    if (p.act === 'attack') { const st = comboStep(w, p.step), tot = st.wind + st.act + st.rec; s.atk = p.actT / p.actDur; s.wind = st.wind / tot; s.arc = st.arc; s.mode = st.shape === 'arc' ? 'arc' : st.shape === 'shot' ? 'aim' : 'smash'; s.squash = s.atk < s.wind ? -0.35 : Math.max(0, 0.7 - (s.atk - s.wind) * 3); }
     else if (p.act === 'special') { s.atk = Math.min(1, p.actT / p.actDur); if (w.cfg.weapon === 'kilic') s.mode = 'spin'; else if (w.cfg.weapon === 'gurz') { s.mode = 'smash'; s.wind = 0; } else { s.mode = 'cast'; s.armed = w.daggersOut() < 2; } }
     else if (p.act === 'spin') { s.mode = 'spin'; s.atk = (p.actT * 2.6) % 1; } else if (p.act === 'charge') { s.mode = 'charge'; s.atk = p.chargeV; s.squash = 0.4 * p.chargeV; } else if (p.act === 'ult') { s.mode = 'cast'; s.atk = 0.5; s.squash = -0.5; }
     if (w.cfg.weapon === 'hancer' && w.daggersOut() >= 2 && p.act !== 'attack') s.armed = false;
@@ -253,7 +259,7 @@ export class Scene {
   private twin(c: Ctx, w: World, a: number): void {
     const t = w.twin, x = lerp(t.px, t.x, a), y = lerp(t.py, t.y, a), s = yulaState();
     s.x = x; s.y = y; s.look = LOOK_SHADE; s.weapon = w.cfg.weapon; s.t = this.time; s.phase = this.phase; s.run = Math.min(1, Math.hypot(t.x - t.px, t.y - t.py) / 3); s.face = t.swing > 0 ? t.ang : w.player.face; s.sc = 0.92;
-    if (t.swing > 0) { s.mode = 'arc'; s.atk = 1 - t.swing / 0.22; s.wind = 0; s.arc = 2.6; }
+    if (t.swing > 0) { s.mode = s.weapon === 'asa' ? 'aim' : 'arc'; s.atk = 1 - t.swing / 0.22; s.wind = 0; s.arc = 2.6; }
     c.globalAlpha = 0.62; drawYula(c, s, this.cape('t', x, y, 0.92, Math.sin(s.face) < -0.35)); c.globalAlpha = 1;
   }
   private enemy(c: Ctx, w: World, e: Enemy, x: number, y: number, px: number, py: number): void {
@@ -262,7 +268,7 @@ export class Scene {
       const s = yulaState(), k = Math.min(1, e.atkT / (e.dur || 1)), rec = e.kind === 'golge' ? w.cfg.shadow : null;
       s.x = x; s.y = y; s.look = LOOK_SHADE; s.weapon = rec?.weapon ?? w.cfg.weapon; s.t = this.time; s.phase = this.time * 13; s.run = e.moving ? 1 : 0; s.face = e.face; s.flash = e.flash > 0 ? 0.8 : 0; s.sc = 1.12; s.dash = e.state === 'dash' ? 1 : 0; s.squash = e.squash * 0.3;
       if (rec) for (const b of rec.boons) { const g = BOON_BY_ID[b.id]?.god; if (g) s.counts[g] = (s.counts[g] ?? 0) + b.level; }
-      if (e.state === 'swing') { s.mode = 'arc'; s.atk = k < 1 ? k * 0.55 : 0.8; s.wind = 0.55; s.step = e.n; } else if (e.state === 'spin') { s.mode = k < 0.95 ? 'charge' : 'spin'; s.atk = k; } else if (e.state === 'cast') { s.mode = 'cast'; s.atk = k; }
+      if (e.state === 'swing') { s.mode = s.weapon === 'asa' ? 'aim' : 'arc'; s.atk = k < 1 ? k * 0.55 : 0.8; s.wind = 0.55; s.step = e.n; } else if (e.state === 'spin') { s.mode = k < 0.95 ? 'charge' : 'spin'; s.atk = k; } else if (e.state === 'cast') { s.mode = 'cast'; s.atk = k; }
       shadow(c, x, y * SQ + 1, 19); c.globalCompositeOperation = 'lighter'; glow(c, x, y * SQ - 28, 60, '#b04aff', 0.45); c.globalCompositeOperation = 'source-over';
       drawYula(c, s, this.cape('e' + e.id, x, y, 1.12, Math.sin(s.face) < -0.35)); return;
     }
@@ -291,6 +297,14 @@ export class Scene {
     c.restore();
     if (hot && h.linger > 0 && h.style === 'fire') { c.globalCompositeOperation = 'lighter'; const cx = h.x + (h.shape === 'cone' ? Math.cos(h.ang) * h.r * 0.55 : 0), cy = h.y + (h.shape === 'cone' ? Math.sin(h.ang) * h.r * 0.55 : 0); glow(c, cx, cy * SQ - 10, (h.shape === 'cone' ? 150 : h.r * 1.4), '#ff6a4a', 0.7); c.globalCompositeOperation = 'source-over'; }
   }
+  /** Yerdeki yıldızlar ve aralarındaki soluk çizgi: özel saldırının izleyeceği yol. */
+  private stars(c: Ctx, w: World): void {
+    const l = w.stars, full = l.length >= TUNE.asa.max, col = this.atkColor(w, 'special'), t = this.time;
+    c.globalCompositeOperation = 'lighter'; c.lineCap = 'round';
+    if (l.length > 1) { c.beginPath(); l.forEach((o, i) => (i ? c.lineTo(o.x, o.y * SQ - 14) : c.moveTo(o.x, o.y * SQ - 14))); if (l.length >= TUNE.asa.min) c.closePath(); c.setLineDash(full ? [] : [5, 9]); c.lineDashOffset = -t * 26; c.strokeStyle = rgba(col, full ? 0.6 + Math.sin(t * 10) * 0.2 : 0.42); c.lineWidth = full ? 3 : 2; c.stroke(); c.setLineDash([]); }
+    l.forEach((o, i) => { const left = TUNE.asa.life - o.t, a = left < 1.5 ? 0.35 + 0.65 * Math.abs(Math.sin(left * 9)) : 1, k = Math.min(1, o.t * 6); glow(c, o.x, o.y * SQ - 14, (full ? 30 : 23) * k, col, 0.75 * a); star4(c, o.x, o.y * SQ - 14 + Math.sin(t * 3 + i) * 2, ((full ? 15 : 12) + Math.sin(t * 6 + i * 2) * 1.5) * (2 - k), t * 0.8 + i, col, a); });
+    c.globalCompositeOperation = 'source-over';
+  }
   private zone(c: Ctx, z: Zone): void {
     const q = Math.min(1, z.life / 0.4) * Math.min(1, (z.max - z.life) / 0.12), t = this.time, y = z.y * SQ;
     if (z.kind === 'fire' || z.kind === 'fireline') {
@@ -303,6 +317,7 @@ export class Scene {
     } else if (z.kind === 'wire') { c.globalCompositeOperation = 'lighter'; const sd = Math.floor(t * 22); for (const o of [0, 5]) { zigzag(c, z.x, y - 16, z.x2, z.y2 * SQ - 16, sd + o, 9); c.strokeStyle = `rgba(143,211,255,${0.4 * q})`; c.lineWidth = 9; c.stroke(); c.strokeStyle = `rgba(240,250,255,${0.95 * q})`; c.lineWidth = 2; c.stroke(); } for (const [a, b] of [[z.x, y], [z.x2, z.y2 * SQ]] as const) { glow(c, a, b - 16, 26, '#8fd3ff', q); } c.globalCompositeOperation = 'source-over'; }
     else if (z.kind === 'cut') { c.globalCompositeOperation = 'lighter'; c.lineCap = 'round'; for (let i = 0; i < 3; i++) { c.strokeStyle = rgba('#7dffb8', q * 0.75); c.lineWidth = 3.4; const a = z.ang + t * 9 + i * 2.09; c.beginPath(); c.ellipse(z.x, y, z.r * 0.7, z.r * 0.7 * SQ, 0, a, a + 1.1); c.stroke(); } c.globalCompositeOperation = 'source-over'; }
     else if (z.kind === 'tornado') { c.globalCompositeOperation = 'lighter'; for (let i = 0; i < 11; i++) { const u = i / 10, r = z.r * (0.22 + u * 0.72), hy = y - u * 122, ox = Math.sin(t * 5 + i * 0.6) * 9 * u; c.strokeStyle = rgba(i % 2 ? '#ffcf5a' : '#ff9a2e', q * (0.9 - u * 0.4)); c.lineWidth = 7 - u * 2.5; const a = t * 11 + i * 0.9; c.beginPath(); c.ellipse(z.x + ox, hy, r, r * 0.36, 0, a, a + 4); c.stroke(); if (i % 2) { c.strokeStyle = rgba('#7dffb8', q * 0.6); c.lineWidth = 2; c.beginPath(); c.ellipse(z.x + ox, hy - 4, r * 1.1, r * 0.4, 0, a + 2, a + 4.4); c.stroke(); } } glow(c, z.x, y, z.r * 1.5, '#ff9a2e', 0.6 * q, 0.5); c.globalCompositeOperation = 'source-over'; }
+    else if (z.kind === 'hole') { const col = '#b9a4ff', r = 46 * q; c.fillStyle = '#030107'; c.beginPath(); c.ellipse(z.x, y - 12, r, r * 0.86, 0, 0, 6.284); c.fill(); c.globalCompositeOperation = 'lighter'; c.lineCap = 'round'; for (let i = 0; i < 9; i++) { const u = (t * 1.3 + i / 9) % 1, R = z.r * (1 - u) + r * u, a = t * 6 + i * 0.7 + u * 3; c.strokeStyle = rgba(col, q * u * 0.9); c.lineWidth = 2 + u * 4; c.beginPath(); c.ellipse(z.x, y - 12, R, R * SQ, 0, a, a + 0.8); c.stroke(); } c.strokeStyle = rgba('#ffe9c0', q); c.lineWidth = 4 + Math.sin(t * 20); c.beginPath(); c.ellipse(z.x, y - 12, r, r * 0.86, 0, 0, 6.284); c.stroke(); glow(c, z.x, y - 12, r * 2.4, col, 0.5 * q); c.globalCompositeOperation = 'source-over'; }
     else if (z.kind === 'egg') { shadow(c, z.x, y, 9); const p = part('egg', 26, 32, 13, 28, (g) => { ink(g, 'M0-24C8-24 11-10 9-4C7 3-7 3-9-4C-11-10-8-24 0-24Z', '#ffffff', '#8fc8e6', '#ffffff', -24, 3, 2); }); put(c, p, z.x, y, Math.sin(t * 30) * 0.12 * (1 - z.life / z.max)); }
   }
   private blizzard(c: Ctx, x: number, y: number, k: number): void {
@@ -318,6 +333,7 @@ export class Scene {
     else if (q.kind === 'ice' || q.kind === 'shard') { c.globalCompositeOperation = 'source-over'; const p = part('spear', 48, 18, 24, 9, (g) => { ink(g, 'M-18 0L-8-5L20 0L-8 5Z', '#ffffff', '#7cc4e6', '#ffffff', -5, 5, 1.8); }); put(c, p, 0, 0, 0, 1.1, 1.1); c.globalCompositeOperation = 'lighter'; glow(c, 0, 0, 20, q.kind === 'shard' ? '#8fd3ff' : '#d6f4ff', 0.6); }
     else if (q.kind === 'feather') { c.globalCompositeOperation = 'source-over'; const p = part('feath', 40, 18, 20, 9, (g) => { ink(g, 'M-16 0C-6-7 8-7 17 0C8 6-6 6-16 0Z', '#fff4fb', '#ff9edb', '#ffffff', -6, 6, 1.6); }); put(c, p, 0, 0); c.globalCompositeOperation = 'lighter'; glow(c, 0, 0, 20, '#ffb3e6', 0.6); }
     else if (q.kind === 'dagger') { c.globalCompositeOperation = 'source-over'; if (q.state === 1) { c.restore(); shadow(c, x, y * SQ, 9); c.save(); c.translate(x, y * SQ - 12); c.rotate(1.75); } else if (q.state === 3 || q.state === 2) c.rotate(this.time * 26); put(c, weaponPart('hancer', LOOK_YULA), -10, 0, 0, 1.15, 1.15); c.globalCompositeOperation = 'lighter'; glow(c, 0, 0, 24, this.atkColor(w, 'special'), 0.6); }
+    else if (q.kind === 'star' || q.kind === 'comet') { const col = q.depth ? '#c79aff' : this.atkColor(w), R = q.r * (q.kind === 'comet' ? 1.5 : 1.35), L = (q.kind === 'comet' ? 92 : 50) * Math.min(1, q.age * 9); for (const [k, a] of [[1, 0.35], [0.5, 0.8]] as const) { c.fillStyle = rgba(col, a); c.beginPath(); c.moveTo(-L, 0); c.quadraticCurveTo(-L * 0.3, -R * 0.75 * k, R * 0.3, 0); c.quadraticCurveTo(-L * 0.3, R * 0.75 * k, -L, 0); c.fill(); } glow(c, 0, 0, R * 2.1, col, 0.85); star4(c, 0, 0, R * 1.25, this.time * 9, col); }
     else { c.globalCompositeOperation = 'lighter'; glow(c, 0, 0, 24, '#ffe9a8', 1); }
     c.restore(); c.globalCompositeOperation = 'source-over';
   }

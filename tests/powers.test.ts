@@ -27,10 +27,10 @@ const none = (): void => undefined;
 const FEED: Record<string, string> = { ulgen: 'u_attack', od: 'o_attack', ayaz: 'a_attack', yel: 'y_attack', umay: 'm_attack' };
 
 describe('içerik sayıları', () => {
-  it('35 lütuf, 10 Destan, 12 tılsım, 6 pazarlık; kimlik ve açıklamalar tekil', () => {
-    expect([BOONS.length, FUSIONS.length, CHARMS.length, BARGAINS.length]).toEqual([35, 10, 12, 6]);
+  it('35 lütuf, 10 Destan, 16 tılsım, 6 pazarlık; kimlik ve açıklamalar tekil', () => {
+    expect([BOONS.length, FUSIONS.length, CHARMS.length, BARGAINS.length]).toEqual([35, 10, 16, 6]);
     const all = [...BOONS, ...FUSIONS, ...CHARMS, ...BARGAINS];
-    expect(new Set(all.map((x) => x.id)).size).toBe(63); expect(new Set(all.map((x) => x.name)).size).toBe(63); expect(new Set(all.map((x) => x.desc)).size).toBe(63);
+    expect(new Set(all.map((x) => x.id)).size).toBe(67); expect(new Set(all.map((x) => x.name)).size).toBe(67); expect(new Set(all.map((x) => x.desc)).size).toBe(67);
     for (const x of all) expect(x.desc.split(/\s+/).length, x.name).toBeLessThanOrEqual(16);
   });
 });

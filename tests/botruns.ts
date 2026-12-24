@@ -7,7 +7,7 @@ import { WEAPON_IDS, cfg, playRun } from './helpers';
 export function botRuns(part: number): void {
   describe(`bot baştan sona, bölüm ${part + 1}/4`, () => {
     for (let i = part * 5; i < part * 5 + 5; i++) it(`tohum ${i + 1}`, () => {
-      const w = new World(cfg(1000 + i * 37, WEAPON_IDS[i % 3], { cile: i % 4 === 3 ? 1 + (i % 5) : 0 })); w.immortal = true;
+      const w = new World(cfg(1000 + i * 37, WEAPON_IDS[(i + (i >> 2)) % WEAPON_IDS.length], { cile: i % 4 === 3 ? 1 + (i % 5) : 0 })); w.immortal = true;
       const fxs = { first: 0, taste: 0, bad: 0 };
       const log = playRun(w, new Bot(0.7), 1500, (x) => {
         for (const e of x.events) { if (e.type === 'boonPicked' && !fxs.first) fxs.first = x.run.time; if (e.type === 'hit' && !Number.isFinite(e.v)) fxs.bad++; }

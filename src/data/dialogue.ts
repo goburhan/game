@@ -60,6 +60,8 @@ export const DIALOGUE: Line[] = [
   L('gurz', 26, (m) => m.last?.weapon === 'gurz', 'Gürzün sesi buraya kadar geldi. Tabaklar da raftan geldi.'),
   L('hancer', 26, (m) => m.last?.weapon === 'hancer', 'Kuzgunlar iyi bıçaktır. Ekmek kesme ama, küsüyorlar.'),
   L('kilic', 24, (m) => m.last?.weapon === 'kilic', 'Ay Yarığı’nı güzel tutuyorsun. Ay da öyle düşünüyordur, yarık olmasa.'),
+  L('asa', 26, (m) => m.last?.weapon === 'asa', 'Yedigen’i elinde taşıyorsun. Gece göğe baktım, yedi yer boştu.'),
+  L('asa2', 25, (m) => m.last?.weapon === 'asa', 'Benim asam da böyleydi. Ben onunla en çok tencere karıştırdım.'),
   L('genel1', 10, () => true, 'Davulu üç kere vurdum, dördüncüde uyandın. Bir gün ikincide uyanırsın.'),
   L('genel2', 10, () => true, 'Ağaç yanıyor ama kökü inatçı. Kime benzediğini söylemeyeyim.'),
   L('genel3', 10, () => true, 'Göğe tırmanmanın sırrı basit: düşünce buraya düş.'),
