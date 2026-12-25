@@ -14,7 +14,7 @@ import { Camera } from './camera';
 import { Darkness, Gore, TORCH, drawDrop, drawEyes, drawTorch, torchSpots } from './dark';
 import { FOE_COLOR, drawBoss, drawFoe } from './foes';
 import { drawIcon } from './icons';
-import { fingerPath, leafHazard } from './leaf';
+import { fingerPath, leafHazard, spinArrows, spinTrail } from './leaf';
 import { Particles } from './particles';
 import { INK, dot, glow, ink, line, makeCanvas, part, put, rgba, shadow, type Ctx } from './sprites';
 import { drawFx, drawNum, star4, zigzag, type Fx, type Num } from './trails';
@@ -322,10 +322,11 @@ export class Scene {
       c.lineCap = 'butt'; for (const [w, col, m] of [[h.w * 1.5, DANGER, 0.28], [h.w * 0.8, DANGER, 0.85], [h.w * 0.26, HOT, 1]] as const) { c.strokeStyle = rgba(col, al * m); c.lineWidth = hot ? w : w * (0.3 + 0.5 * k); if (!hot) c.setLineDash([22, 12]); c.beginPath(); c.arc(0, 0, Math.max(1, R), a0, a1); c.stroke(); }
       c.setLineDash([]); if (!hot) { c.strokeStyle = rgba(HOT, 0.4 * k); c.lineWidth = 2; for (let i = 0; i < 10; i++) { const a = a0 + ((a1 - a0) * (i + 0.5)) / 10, d = h.r2 > h.r ? 1 : -1; c.beginPath(); c.moveTo(Math.cos(a) * (R + d * 16), Math.sin(a) * (R + d * 16)); c.lineTo(Math.cos(a) * (R + d * 34), Math.sin(a) * (R + d * 34)); c.stroke(); } }
     } else if (hot && h.linger > 0) {
-      shape(1); c.fillStyle = h.style === 'beer' ? 'rgba(236,150,40,.62)' : h.style === 'smoke' ? 'rgba(150,176,104,.42)' : rgba(DANGER, h.style === 'fire' ? 0.6 : 0.8); c.fill(); if (h.style === 'beer') this.foam(c, h); c.strokeStyle = h.style === 'beer' || h.style === 'smoke' ? DANGER : HOT; c.lineWidth = 4; c.stroke();
+      shape(1); c.fillStyle = h.style === 'beer' ? 'rgba(236,150,40,.62)' : h.style === 'smoke' ? 'rgba(150,176,104,.42)' : rgba(DANGER, h.style === 'fire' ? 0.6 : 0.8); c.fill(); if (h.style === 'beer') this.foam(c, h); else if (h.spin && h.style === 'leaf') spinTrail(c, h.len, h.w, h.ang, Math.sign(h.spin), leafWidth, DANGER); c.strokeStyle = h.style === 'beer' || h.style === 'smoke' ? DANGER : HOT; c.lineWidth = 4; c.stroke();
     } else if (!hot) {
       shape(1); c.fillStyle = rgba(DANGER, h.visual ? 0.13 : 0.2); c.fill();
       shape(h.shape === 'line' ? 1 : Math.max(0.04, k)); c.fillStyle = rgba(DANGER, (h.shape === 'line' ? k * 0.4 : 0.34) + pulse * 0.25); c.fill();
+      if (h.spin && h.style === 'leaf') spinArrows(c, h.len, h.ang, Math.sign(h.spin), k, HOT);
       shape(1); c.strokeStyle = rgba(INK, 0.7); c.lineWidth = 7; c.stroke(); c.strokeStyle = DANGER; c.lineWidth = 4.2; c.stroke(); c.strokeStyle = rgba(HOT, 0.65 + pulse * 0.35); c.lineWidth = 1.7; c.stroke();
     }
     c.restore();

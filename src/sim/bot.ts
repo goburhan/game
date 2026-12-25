@@ -81,6 +81,9 @@ export class Bot {
         const d = hypot(p.x - h.x, p.y - h.y) || 1;
         if (h.shape === 'line') { const s = Math.sign(-(p.x - h.x) * sin(h.ang) + (p.y - h.y) * cos(h.ang)) || 1; return { x: -sin(h.ang) * s, y: cos(h.ang) * s }; }
         return { x: (p.x - h.x) / d, y: (p.y - h.y) / d };
+      } else if (h.struck && h.spin && inHazard({ ...h, ang: h.ang + h.spin * 0.12 }, p.x, p.y, 8)) {
+        // dönen parmağın içinden, dönüşün tersine atılır
+        const s = -Math.sign(h.spin); return { x: -sin(h.ang) * s, y: cos(h.ang) * s };
       }
     }
     if (w.threatWithin(0.13)) return { x: -sin(p.face), y: cos(p.face) };

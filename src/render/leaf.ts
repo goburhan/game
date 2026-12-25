@@ -106,3 +106,22 @@ export function leafHazard(c: Ctx, len: number, w: number, ang: number, width: (
   const cs = Math.cos(ang), sn = Math.sin(ang), at = (q: number, s: number): void => { const v = (w / 2) * width(q) * s; c.lineTo(cs * len * q - sn * v, sn * len * q + cs * v); };
   c.beginPath(); for (let i = 0; i <= 14; i++) at(i / 14, 1); for (let i = 14; i >= 0; i--) at(i / 14, -1); c.closePath();
 }
+/** Yaprağın hangi yana döneceğini gösteren kıvrık oklar; uyarı doldukça o yana kayar. */
+export function spinArrows(c: Ctx, len: number, ang: number, s: number, k: number, col: string): void {
+  c.save(); c.strokeStyle = col; c.lineWidth = 5; c.lineCap = 'round'; c.lineJoin = 'round'; c.globalAlpha = 0.45 + 0.5 * k;
+  for (const q of [0.45, 0.78]) {
+    const r = len * q, a0 = ang + s * (32 / r + 0.05 + k * 0.06), a1 = a0 + (s * 40) / r, x = Math.cos(a1) * r, y = Math.sin(a1) * r, d = a1 + (s * Math.PI) / 2;
+    c.beginPath(); c.arc(0, 0, r, a0, a1, s < 0); c.stroke();
+    c.beginPath(); c.moveTo(x - Math.cos(d - 0.7) * 15, y - Math.sin(d - 0.7) * 15); c.lineTo(x, y); c.lineTo(x - Math.cos(d + 0.7) * 15, y - Math.sin(d + 0.7) * 15); c.stroke();
+  }
+  c.restore();
+}
+/** Dönen parmağın ardında kalan iz ve yaprak damarı. */
+export function spinTrail(c: Ctx, len: number, w: number, ang: number, s: number, width: (q: number) => number, col: string): void {
+  c.save(); c.fillStyle = col;
+  for (let i = 1; i <= 3; i++) { c.globalAlpha = 0.2 - i * 0.045; leafHazard(c, len, w, ang - s * i * 0.06, width); c.fill(); }
+  c.globalAlpha = 0.55; c.strokeStyle = '#5a0a08'; c.lineWidth = 3; c.lineCap = 'round'; const cs = Math.cos(ang), sn = Math.sin(ang);
+  c.beginPath(); c.moveTo(cs * len * 0.12, sn * len * 0.12); c.lineTo(cs * len * 0.9, sn * len * 0.9);
+  for (let q = 0.28; q < 0.8; q += 0.13) for (const v of [-1, 1]) { const o = w * 0.32 * width(q + 0.06) * v; c.moveTo(cs * len * q, sn * len * q); c.lineTo(cs * len * (q + 0.07) - sn * o, sn * len * (q + 0.07) + cs * o); }
+  c.stroke(); c.restore(); leafHazard(c, len, w, ang, width);
+}

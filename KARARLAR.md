@@ -68,7 +68,8 @@ Tasarım belgesinde üç silah var; uzaktan vuran kam asası istek üzerine ekle
 ## Dördüncü bölge ve Kenevir Baba (25 Aralık 2026)
 - Tepegöz ilk patron kaldı. İkinci sıraya Kenevir Baba girdi, Yelbeğen üçüncüye, Erlik dördüncüye kaydı.
 - Yeni patronun kendi bölgesi var: Dumanlı Bağ. Koşu 18 yerine 24 oda. Bir patronu çıkarmak yerine bölge eklendi, çünkü istek sırayı kaydırmaktı.
-- Kenevir Baba’nın saldırıları: kırmızı Tuborg şişesi (düştüğü yerde köpük bırakır), yere serilen yedi parmaklı yaprak (araları güvenli), duman üfleme, yaprak yelpazesi. İkinci evrede şişeler cam saçar ve duvardan duvara seken sarhoş fırıldak başlar. Çilede bir kasa şişe yağar.
+- Kenevir Baba’nın saldırıları: kırmızı Tuborg şişesi (düştüğü yerde köpük bırakır), yere serilen dev yaprak (aşağıda), duman üfleme, yaprak yelpazesi. İkinci evrede şişeler cam saçar ve duvardan duvara seken sarhoş fırıldak başlar. Çilede bir kasa şişe yağar.
+- Yaprak serme sonradan zorlaştırıldı, çünkü bir aralıkta durmak yetiyordu. Artık önce parmaklar, yarım saniye sonra araları vurur; son yaprak yerde kalıp döner ve üstüne bir şişe gelir. İkinci evrede bir vuruş daha var, dönüş daha hızlı ve uzun. Yaprak sapı ve uzayan parmaklar patronun arkasını ve uzağını da kapatır. Dönüş yönünü oklar önceden gösterir. Çok isabet ettiği için vuruş başına hasarı düştü (1,1 yerine 0,75, dönerken 0,6 kat).
 - Bu dövüşte kamera biraz yukarı kayar; can çubuğu gözlerini örtmesin diye.
 - Can kapıları bölgesine göre +15, +20, +20, +25 verir. Düşman sayısı yine 22’den 64’e çıkar, artış 24 odaya yayıldı. Oda başına zorluk artışı aynı kaldı; son oda ilk odanın yaklaşık 3,4 katı vurur.
 - Koşu uzayınca oyuncu sona daha güçlü vardığı için Yelbeğen 1,65, Erlik 2 kat sert vurur; canları da arttı (4,4 ve 4,7 kat).

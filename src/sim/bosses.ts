@@ -73,7 +73,7 @@ function pickAttack(w: World, e: Enemy): Script {
   let l: [string, number, (w: World, e: Enemy) => Script][];
   switch (e.kind) {
     case 'tepegoz': l = [['kaya', d > 140 ? 3 : 1.4, tRock], ['vur', d < 210 ? 3 : 1, tSlam], ['tut', d < 260 ? 2.4 : 0.5, tGrab], ['hucum', d > 150 ? 2.6 : 1, tCharge]]; if (extra) l.push(['bakis', 2, tGaze]); break;
-    case 'kenevir': l = [['sise', 3.2, kBottles], ['yaprak', d < 330 ? 3 : 1.4, kLeaf], ['duman', d < 300 ? 2.6 : 0.8, kSmoke], ['yelpaze', d > 140 ? 2.4 : 1.4, kFan]]; if (e.phase === 2) l.push(['firildak', 2.6, kReel]); if (extra) l.push(['kasa', 2, kCrate]); break;
+    case 'kenevir': l = [['sise', 3.2, kBottles], ['yaprak', d < 330 ? 2.6 : 1.6, kLeaf], ['duman', d < 300 ? 2.6 : 0.8, kSmoke], ['yelpaze', d > 140 ? 2.4 : 1.4, kFan]]; if (e.phase === 2) l.push(['firildak', 2.6, kReel]); if (extra) l.push(['kasa', 2, kCrate]); break;
     case 'yelbegen': l = [['isir', 3, yBite], ['ates', 2.4, yBreath], ['yagmur', 2.2, yRain], ['kuyruk', d < 200 ? 3.2 : 1, yTail]]; if (e.phase === 2) l.push(['zehir', 2.4, ySpit]); if (extra) l.push(['firtina', 2, yStorm]); break;
     case 'erlik': l = [['orak', 3.2, eScythe], ['golgeler', w.enemies.filter((o) => o.alive).length < 4 ? 1.8 : 0, eSummon], ['halka', 2.4, eRings], ['isin', 2.4, eBeams]]; if (e.phase === 2) l.push(['gunes', 2.6, eSun]); if (extra) l.push(['girdap', 2, eSpiral]); break;
     default: l = [['kombo', 3, gCombo], ['ozel', 1.8, gSpecial], ['tanri', 2, gGod]];
@@ -157,18 +157,31 @@ function* kBottles(w: World, e: Enemy): Script {
   }
   yield 0.7;
 }
-/** Yere kendi biçiminde dev bir yaprak serer. Yedi parmak vurur, araları güvenlidir. */
-const FINGERS: [number, number][] = [[0, 430], [0.52, 390], [-0.52, 390], [1.1, 310], [-1.1, 310], [1.78, 200], [-1.78, 200]];
+/**
+ * Yere kendi biçiminde dev bir yaprak serer: önce parmaklar vurur, hemen ardından araları.
+ * Son yaprak yerde kalıp döner; duran yakalanır, yaprakla birlikte yürüyen kurtulur.
+ */
+const FINGERS: [number, number][] = [[0, 560], [0.54, 520], [-0.54, 520], [1.08, 430], [-1.08, 430], [1.68, 330], [-1.68, 330], [Math.PI, 300]];
+const GAPS: [number, number][] = [[0.27, 540], [-0.27, 540], [0.81, 480], [-0.81, 480], [1.38, 380], [-1.38, 380], [2.3, 310], [-2.3, 310]];
 function* kLeaf(w: World, e: Enemy): Script {
-  const waves = e.phase === 2 ? 3 : 2, a0 = aim(w, e);
-  for (let k = 0; k < waves; k++) {
-    e.state = 'cast'; e.atkT = 0; e.dur = 0.9; e.ang = e.face = k === 0 ? a0 : aim(w, e); tele(w, e);
-    // sonraki yaprak bir öncekinin boşluğuna döner
-    const turn = k % 2 ? 0.26 : 0;
-    for (const [a, len] of FINGERS) w.hazard(e, { shape: 'line', x: e.x, y: e.y, len, w: 56, ang: e.ang + turn + a, windup: 0.9, linger: 0.16, dmg: e.dmg * 1.1, style: 'leaf' });
-    yield 1.05;
-  }
-  yield 0.45;
+  const hard = e.phase === 2, beat = hard ? 0.46 : 0.54;
+  const lay = (l: [number, number][], windup: number, spin = 0, linger = 0.14): void => {
+    e.state = 'cast'; e.atkT = 0; e.dur = windup; tele(w, e);
+    for (const [a, len] of l) w.hazard(e, { shape: 'line', x: e.x, y: e.y, len, w: 56, ang: e.ang + a, windup, linger, spin, dmg: e.dmg * (spin ? 0.6 : 0.75), style: 'leaf' });
+  };
+  const turn = (): void => { const p = w.player; e.ang = e.face = atan2(p.y + p.vy * 0.25 - e.y, p.x + p.vx * 0.25 - e.x); };
+  turn(); lay(FINGERS, 0.82); yield 0.82;
+  lay(GAPS, beat); yield beat;
+  if (hard) { lay(FINGERS, beat); yield beat; }
+  // dönüş, oyuncunun yürüdüğü yöne karşıdır; yönünü uyarıdaki oklar söyler
+  turn();
+  const p = w.player, side = (p.x - e.x) * p.vy - (p.y - e.y) * p.vx, s = Math.abs(side) > 2000 ? -Math.sign(side) : w.crng.next() < 0.5 ? 1 : -1;
+  const len = hard ? 1.45 : 1.2;
+  lay(FINGERS, 0.75, s * (hard ? 0.85 : 0.75), len); yield 0.75;
+  e.atkT = 0; e.dur = len; w.emit('charge', e.x, e.y, { s: e.kind });
+  // dönen yaprağın içine bir de şişe: aynı aralıkta rahatça yürünmesin
+  yield 0.12; bottle(w, e, p.x + p.vx * 0.45, p.y + p.vy * 0.45, 0.85); yield len - 0.12;
+  yield 0.6;
 }
 /** Derin bir nefes çeker, sonra dumanı üfler; duman bir süre asılı kalır. */
 function* kSmoke(w: World, e: Enemy): Script {

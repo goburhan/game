@@ -26,7 +26,7 @@ export const DIALOGUE: Line[] = [
   L('tepegoz', 50, killed('tepegoz'), 'Tepegöz’ün gözü yorulunca açılır. Sen de o zaman terbiyesizlik et.'),
   L('tepegoz2', 48, killed('tepegoz'), 'Koca adam, tek göz. Arkasına geçince seni göremez, ama göze vurmak için önünde ol.'),
   L('kenevir', 50, killed('kenevir'), 'O yaprağın dumanına girilmez evladım. Şişeye bak, yere düşmeden sen çekil.'),
-  L('kenevir2', 48, killed('kenevir'), 'Kenevir Baba yaprağını yere serer, sen parmaklarının arasında dur. Bahçıvanlıktan bilirim.'),
+  L('kenevir2', 48, killed('kenevir'), 'Yaprak yere önce parmağıyla vurur, sonra aralarıyla. Dönmeye başlarsa sen de onunla yürü evladım.'),
   L('yelbegen', 50, killed('yelbegen'), 'Yedi baş, yedi ağız, bir tek akıl yok. Yine de biraz yaklaşmışsın galiba.'),
   L('yelbegen2', 48, killed('yelbegen'), 'Baş düştükçe kalanlar hızlanır. Sevinmek için acele etme.'),
   L('erlik', 52, killed('erlik'), 'Erlik’i gördün demek. Kapıdan bakıp dönmek de bir şeydir.'),

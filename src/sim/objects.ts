@@ -38,7 +38,7 @@ export function updateHazards(w: World, dt: number): void {
       if (!h.visual) w.emit('hazard', h.x, h.y, { v: h.shape === 'line' ? h.len : h.r, s: h.shape, dir: h.ang, x2: h.shape === 'line' ? h.w : h.arc, y2: h.r2, heavy: h.dmg > 12 });
       const f = h.then; h.then = null; if (f) { w.cur = w.seats[h.who]!; f(); }
       if (!h.visual && h.shape !== 'ring') strikeSeats(w, h, 0.5, true);
-    } else if (h.struck && !h.visual) strikeSeats(w, h, 0.35, h.shape === 'ring');
+    } else if (h.struck && !h.visual) strikeSeats(w, h, 0.35, h.shape === 'ring' || h.style === 'leaf');
     if (h.t >= h.windup + h.linger) h.active = false;
   }
 }
@@ -63,6 +63,8 @@ export function threat(w: World, win: number): boolean {
       const a = f(h.t), b = f(h.t + k), d = hypot(p.x - h.x, p.y - h.y), m = h.w / 2 + 12;
       if (d > Math.min(a, b) - m && d < Math.max(a, b) + m && inHazard(h, p.x, p.y, 0, d)) return true;
     } else if (!h.struck && h.windup - h.t <= k && inHazard(h, p.x, p.y, 14)) return true;
+    // yerde dönen yaprak: parmak birazdan buradan geçecek mi?
+    else if (h.struck && h.spin && !(h.hit & (1 << w.cur.i)) && h.windup + h.linger - h.t > k) { const a = h.ang; h.ang += h.spin * k; const on = inHazard(h, p.x, p.y, 5); h.ang = a; if (on) return true; }
   }
   const near = (x: number, y: number, vx: number, vy: number, r: number): boolean => {
     const dx = p.x - x, dy = p.y - y, vv = vx * vx + vy * vy || 1;
