@@ -44,6 +44,6 @@ describe('Yedigen (kam asası)', () => {
     expect(shots('')).toBeGreaterThan(8); expect(shots('s_halka')).toBeLessThan(3);
   });
   it('asa taşıyan darbeyi daha ağır alır', () => {
-    const w = empty(), e = dummy(w, 0, -300); w.immortal = false; w.player.hp = 100; w.enemyDmg = 1; w.enemyShot(e, 'spit', Math.PI / 2, 600, 10, 8); run(w, 0.7); expect(w.player.hp).toBeCloseTo(90, 5);
+    const w = empty(), e = dummy(w, 0, -300); w.immortal = false; w.player.hp = 100; w.enemyDmg = 1; w.enemyShot(e, 'spit', Math.PI / 2, 600, 10, 8); run(w, 0.7); expect(w.player.hp).toBeCloseTo(88.8, 5);
   });
 });

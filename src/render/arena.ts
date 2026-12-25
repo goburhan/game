@@ -29,8 +29,8 @@ export interface Look { base: string; mid: string; accent: string; ground0: stri
 export function lookOf(region: number, alt = false): Look {
   if (alt) return { base: '#0b0408', mid: '#3a0f1c', accent: '#ffb347', ground0: '#3c1218', ground1: '#14060a', void0: '#1e0407', void1: '#030102', rim: '#ffcf7a' };
   const [a, b, d] = REGIONS[region]!.pal;
-  const g0 = region === 0 ? '#46211f' : region === 1 ? '#294243' : '#3c3562';
-  return { base: a, mid: b, accent: d, ground0: g0, ground1: mix(b, a, 0.45), void0: mix(a, b, 0.35), void1: mix(a, '#000000', 0.45), rim: d };
+  const g0 = region === 0 ? '#74403a' : region === 1 ? '#446a68' : '#5c5494';
+  return { base: a, mid: b, accent: d, ground0: g0, ground1: mix(b, a, 0.12), void0: mix(a, b, 0.35), void1: mix(a, '#000000', 0.45), rim: d };
 }
 
 const tiles = new Map<string, HTMLCanvasElement>();
@@ -57,6 +57,7 @@ export interface ArenaArt { img: HTMLCanvasElement; ox: number; oy: number; k: n
 const DEPTH = 92;
 
 export function paintArena(a: Arena, alt = false, k = 1.35): ArenaArt {
+  /** Eski oda boyuna göre alan: süsler odayla birlikte çoğalır. */ const F = Math.max(1, Math.min(4, (a.w * a.h) / 700000));
   const L = lookOf(a.region, alt), rng = new Rng(a.region * 97 + a.layout * 13 + 5);
   const pad = 90, W = a.w + pad * 2, H = a.h * SQ + pad * 2 + DEPTH;
   const [img, c] = makeCanvas(W * k, H * k);
@@ -72,7 +73,7 @@ export function paintArena(a: Arena, alt = false, k = 1.35): ArenaArt {
     const p = a.poly[i]!, q = a.poly[(i + 1) % a.poly.length]!;
     c.beginPath(); c.moveTo(p[0], p[1] * SQ); c.lineTo(q[0], q[1] * SQ); c.lineTo(q[0] * 0.95, q[1] * SQ + DEPTH); c.lineTo(p[0] * 0.95, p[1] * SQ + DEPTH); c.closePath(); c.fill();
   }
-  for (let i = 0; i < 46; i++) {
+  for (let i = 0; i < 46 * Math.sqrt(F); i++) {
     const x = rng.range(-a.w / 2, a.w / 2);
     let yb = -Infinity;
     for (let j = 0; j < a.poly.length; j++) { const p = a.poly[j]!, q = a.poly[(j + 1) % a.poly.length]!; const lo = Math.min(p[0], q[0]), hi = Math.max(p[0], q[0]); if (x >= lo && x <= hi && hi > lo) yb = Math.max(yb, p[1] + ((q[1] - p[1]) * (x - p[0])) / (q[0] - p[0])); }
@@ -98,13 +99,20 @@ export function paintArena(a: Arena, alt = false, k = 1.35): ArenaArt {
   motif(c, REGION_MOTIF[a.region]![0], 0, 0, Math.max(6, R / 14), rgba(L.accent, 0.2));
   for (let i = 0; i < 8; i++) { c.save(); c.rotate((i / 8) * 6.2832); c.translate(0, -R * 0.8); motif(c, 'goz', 0, 0, 3, rgba(L.accent, 0.18)); c.restore(); }
   c.restore();
+  // büyük odada zemine serpilen küçük kilimler
+  for (let i = 0; i < F * 3.4 - 3; i++) {
+    const x = rng.range(-a.w * 0.42, a.w * 0.42), y = rng.range(-a.h * 0.42, a.h * 0.42), r = rng.range(74, 118); if (Math.hypot(x, y) < R + r) continue;
+    c.save(); c.scale(1, SQ); c.translate(x, y); c.rotate(rng.range(0, 6.28));
+    for (const [q, col, al, w] of [[r, L.base, 0.45, 15], [r, L.accent, 0.2, 2.4], [r * 0.7, L.accent, 0.13, 2]] as const) { c.strokeStyle = rgba(col, al); c.lineWidth = w; c.beginPath(); for (let j = 0; j <= 4; j++) { const t = (j / 4) * 6.2832; c[j ? 'lineTo' : 'moveTo'](Math.cos(t) * q, Math.sin(t) * q * 0.72); } c.closePath(); c.stroke(); }
+    motif(c, REGION_MOTIF[a.region]![i % 2]!, 0, 0, r / 17, rgba(L.accent, 0.2)); c.restore();
+  }
   // yıpranma ve benek
-  for (let i = 0; i < 340; i++) { c.fillStyle = rgba(rng.chance(0.5) ? L.base : L.accent, rng.range(0.04, 0.14)); const s = rng.range(1, 5); c.fillRect(rng.range(-W / 2, W / 2), rng.range(-H / 2, H / 2), s * 1.6, s); }
-  for (let i = 0; i < 9; i++) { let x = rng.range(-a.w / 2, a.w / 2), y = rng.range(-a.h / 2, a.h / 2) * SQ, d = `M${x} ${y}`; for (let j = 0; j < 5; j++) { x += rng.range(-34, 34); y += rng.range(-20, 20); d += ` L${x} ${y}`; } line(c, d, rgba(L.base, 0.55), 3); if (a.region === 0 || alt) line(c, d, rgba(L.accent, 0.35), 1); }
+  for (let i = 0; i < 340 * F; i++) { c.fillStyle = rgba(rng.chance(0.5) ? L.base : L.accent, rng.range(0.04, 0.14)); const s = rng.range(1, 5); c.fillRect(rng.range(-W / 2, W / 2), rng.range(-H / 2, H / 2), s * 1.6, s); }
+  for (let i = 0; i < 9 * F; i++) { let x = rng.range(-a.w / 2, a.w / 2), y = rng.range(-a.h / 2, a.h / 2) * SQ, d = `M${x} ${y}`; for (let j = 0; j < 5; j++) { x += rng.range(-34, 34); y += rng.range(-20, 20); d += ` L${x} ${y}`; } line(c, d, rgba(L.base, 0.55), 3); if (a.region === 0 || alt) line(c, d, rgba(L.accent, 0.35), 1); }
   // kırık döşeme taşları
   for (let gy = -a.h / 2; gy < a.h / 2; gy += 58) for (let gx = -a.w / 2 - (Math.round(gy / 58) % 2 ? 38 : 0); gx < a.w / 2; gx += 76) {
     const j = () => rng.range(-7, 7), x = gx, y = gy * SQ, w = 76, h = 58 * SQ;
-    c.fillStyle = rgba(rng.chance(0.5) ? '#000000' : L.ground0, rng.range(0.03, 0.2)); c.strokeStyle = rgba('#000000', 0.42); c.lineWidth = 2.4;
+    c.fillStyle = rgba(rng.chance(0.5) ? '#000000' : L.ground0, rng.range(0.02, 0.13)); c.strokeStyle = rgba('#000000', 0.34); c.lineWidth = 2.4;
     c.beginPath(); c.moveTo(x + j(), y + j()); c.lineTo(x + w + j(), y + j()); c.lineTo(x + w + j(), y + h + j()); c.lineTo(x + j(), y + h + j()); c.closePath(); c.fill(); c.stroke();
   }
   oldStains(c, a, rng);

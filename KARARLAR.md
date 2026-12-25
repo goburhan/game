@@ -3,7 +3,7 @@
 Tasarım belgesinin açık bıraktığı ya da uygulamada değişmesi gereken yerlerde alınan kararlar.
 
 ## Teknik
-- Çalışma ortamı Node 18 olduğu için Vite 6, Vitest 3 ve TypeScript 5 kullanıldı. Oyunun kendisinde çalışma zamanı bağımlılığı yok.
+- Çalışma ortamı Node 18 olduğu için Vite 6, Vitest 3 ve TypeScript 5 kullanıldı. Sayfada çalışan oyunun bağımlılığı yok; yalnızca oda sunucusu `ws` paketini kullanır.
 - `src/sim` tarayıcıyı hiç bilmez: tohumlu rastgelelik ve sabit 60 Hz adımla çalışır. Botlar, testler ve kart önizlemeleri aynı motoru kullanır.
 - İki rastgele akış var: biri ödüller ve odalar, öteki savaş için. Böylece savaşın gidişi kart çekilişini değiştirmez.
 - Playwright kendi tarayıcısını indirmez, bilgisayarda kurulu Chrome’u kullanır.
@@ -35,10 +35,24 @@ Tasarım belgesindeki sayıların yerine, istek üzerine bunlar geçerli.
 Tasarım belgesinde üç silah var; uzaktan vuran kam asası istek üzerine eklendi. Adı, Türk halk göğünde Büyük Ayı’nın yedi yıldızından gelir.
 - Kombo mermiyle vurur: tek yıldız 11, çift yıldız 2 × 7, patlayan kuyruklu yıldız 21. Menzil 330–350; ekranın dışındakine nişan almaz.
 - Değen atışlar yere yıldız bırakır: en çok 7, ömrü 8 saniye. Özel saldırı “Takımyıldız” onları düşüş sırasıyla bağlar, çizgideki herkesi bir kez yakar. Yedi yıldız doluysa ortada 40 hasarlık ek patlama olur. Yerde üçten az yıldız varsa eksikler hedefin çevresinde açılır; özel saldırı hiç boşa gitmez.
-- Uzakta durmanın bedeli: alınan hasar %25 fazla, saldırırken yürüyüş kılıçtakinden biraz yavaş.
+- (25 Aralık’ta geniş odalara göre yeniden ayarlandı: vuruşlar 9, 2 × 6 ve 16; menzil 300–310.)
+- Uzakta durmanın bedeli: alınan hasar %40 fazla (önce %25’ti), saldırırken yürüyüş kılıçtakinden yavaş.
 - Özel saldırı lütufları (yangın, mızrak, girdap, hortum) oyuncunun değil, takımyıldızın ortasında çalışır.
 - Baştan açık. Fidana düğüm eklenseydi, fidanını tamamlamış kayıtlarda ağaç yeniden eksik görünürdü.
 - Gölge asa taşıyorsa uzak durur, yıldız atar ve çevrene beş köşeli bir yıldız çizer; kolların arası güvenlidir.
+
+## Birlikte oyun, geniş odalar, daha çok ışık (25 Aralık 2026)
+- Sunucu oyunu oynatmaz, yalnızca tuşları sıraya koyup dağıtır. Her cihaz aynı tohumla aynı dünyayı kendi hesaplar. Böylece 70 düşmanlık oda bile az veri ister ve bütün oyun kuralları tek yerde kalır.
+- Tarayıcıların sinüs ve kosinüsü son basamakta ayrılabildiği için motor kendi matematiğini kullanır (`src/sim/dmath.ts`).
+- Oda aralarında dünya kayıttan yeniden kurulur. Kopan oyuncu buradan döner; bir cihaz ayrı düşerse aynı yolla onarılır.
+- Hiçbir şey ortak oyuna özel bir motor değil: tek kişilik koşu da tek koltuklu aynı dünya. Birlikte oynanan koşu tek kişilik kaydı bozmaz.
+- Kod dört harf; birbirine karışan harfler (I, İ, O, Ö gibi) kullanılmaz. Çok sayıda yanlış kod deneyen bağlantı kapatılır.
+- Kişi başına düşman sayısı %70, canı %55, hasarı %20 artar; aynı anda saldırabilen düşman 2, sahnedeki sınır 11, Usta 1 artar. Patron canı kişi başına %120 artar, vuruşu artmaz.
+- Düşen oyuncu elenmez: arkadaşı yanında durarak kaldırır, oda bitince de kalkar. Beklemek uzun sürmesin diye.
+- Lütuf seçimi 30, kapı seçimi 5 saniyeyle sınırlı; biri dalarsa ötekiler takılmaz.
+- Odalar en ve boyca 1,9 kat, patron odaları 1,4 kat büyüdü. Savaş yokken yürüyüş 1,4 kat hızlı, kapılar oyuncuların yakınında açılır; geniş odada boş yol yürünmesin diye.
+- Geniş odada kamera oyuncuyu izler; ekran dışındaki düşman ve arkadaşlar kenarda okla gösterilir.
+- Karanlık katmanı %80–86’dan %36’ya indi, oyuncunun ışığı büyüdü, duvar boylarına meşale kondu. Zemin renkleri de açıldı.
 
 ## Koşu
 - İlk teklif yalnızca saldırı, özel ya da atılma lütfu verir. İlk güç hemen elde hissedilsin diye.

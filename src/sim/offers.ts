@@ -42,7 +42,7 @@ export function boonValid(w: World, d: BoonDef): boolean {
 }
 
 export function rollRarity(w: World, bump: number, min: Rarity, force: boolean): Rarity {
-  const c = TUNE.rarity.chance, sh = w.cfg.meta.rarity;
+  const c = TUNE.rarity.chance, sh = w.meta.rarity;
   const r = w.rng.next();
   let v = 0;
   const leg = c[3] + sh * 0.12, epic = c[2] + sh * 0.35, rare = c[1] + sh * 0.53;
@@ -62,7 +62,7 @@ function hintFor(w: World, d: BoonDef): string {
     const before = Math.max(0, 2 - now) + Math.max(0, 2 - oc);
     if (before === 0) continue;
     const left = Math.max(0, 2 - now - 1) + Math.max(0, 2 - oc);
-    if (left < best && left <= 2 && left < before) { best = left; opens = left === 0; name = w.cfg.known.includes(f.id) ? f.name : 'Gizli Destan'; }
+    if (left < best && left <= 2 && left < before) { best = left; opens = left === 0; name = w.known.includes(f.id) ? f.name : 'Gizli Destan'; }
   }
   if (opens) return name === 'Gizli Destan' ? 'Gizli bir Destan uyanır' : `Destan: ${name}`;
   const suret = TUNE.suret.need - now - 1;
@@ -109,7 +109,7 @@ function boonOffer(w: World, god: GodId, bump: number, min: Rarity): Offer {
 
 export function makeOffer(w: World, req: OfferReq, noFusion = false): Offer {
   if (req.kind === 'charm') {
-    const pool = w.rng.shuffle(CHARMS.filter((c) => c.weapon === w.cfg.weapon && !w.charms.has(c.id))).slice(0, 3);
+    const pool = w.rng.shuffle(CHARMS.filter((c) => c.weapon === w.weapon && !w.charms.has(c.id))).slice(0, 3);
     return { kind: 'charm', god: null, canReroll: false, canDecline: false, cards: pool.map((c) => ({ type: 'charm', id: c.id, rarity: 2, level: 1, fromLevel: 0, tag: 'new', replaces: '', hint: '' })) };
   }
   if (req.kind === 'bargain') {

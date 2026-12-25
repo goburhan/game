@@ -6,6 +6,12 @@ import { INK, dot, eye, glow, ink, line, part, put, rgba, type Ctx, type Part } 
 const SQ = TUNE.squash;
 export interface YulaLook { cloth: string; cloth2: string; bone: string; bone2: string; trim: string; eye: string; cape: string; cape2: string; rim: string; key: string }
 export const LOOK_YULA: YulaLook = { key: 'y', cloth: '#2b3d63', cloth2: '#141a33', bone: '#f3e6cc', bone2: '#a98f6c', trim: '#f0c76a', eye: '#6ff5e0', cape: '#1f9c97', cape2: '#0a3f4c', rim: '#a9fff0' };
+/** Birlikte oyunda her koltuğun kendi rengi. İlki tek kişilik oyunun Yula'sıdır. */
+export const LOOKS: YulaLook[] = [LOOK_YULA,
+  { ...LOOK_YULA, key: 'r', cloth: '#5a2430', cloth2: '#260d16', trim: '#ffb99a', eye: '#ff9a86', cape: '#c2323c', cape2: '#4c0e1c', rim: '#ffc4b4' },
+  { ...LOOK_YULA, key: 'g', cloth: '#5a4424', cloth2: '#281a0c', trim: '#fff0b8', eye: '#ffe07a', cape: '#d99a28', cape2: '#5a340c', rim: '#ffeab0' },
+  { ...LOOK_YULA, key: 'm', cloth: '#33491f', cloth2: '#141f10', trim: '#e6ffb0', eye: '#b8f56a', cape: '#5fa02e', cape2: '#1c3c14', rim: '#d8ffa8' }];
+export const SEAT_COLOR = ['#6ff5e0', '#ff8478', '#ffd060', '#aef06a'];
 export const LOOK_SHADE: YulaLook = { key: 's', cloth: '#2a1238', cloth2: '#0d0514', bone: '#8d6aa8', bone2: '#3f2852', trim: '#c86ae0', eye: '#ff6a9a', cape: '#4a1a66', cape2: '#160720', rim: '#d58cff' };
 
 /** Birkaç noktalı ip fiziğiyle dalgalanan pelerin. */
@@ -75,7 +81,7 @@ function head(L: YulaLook, back: boolean): Part {
   });
 }
 export function weaponPart(w: WeaponId, L: YulaLook): Part {
-  const blade = L.key === 'y' ? ['#f2fbff', '#7fa6c4', '#ffffff'] : ['#d9a0f0', '#5a2a78', '#ffd9ff'];
+  const blade = L.key !== 's' ? ['#f2fbff', '#7fa6c4', '#ffffff'] : ['#d9a0f0', '#5a2a78', '#ffd9ff'];
   if (w === 'kilic') return part('wk' + L.key, 80, 30, 14, 15, (c) => {
     ink(c, 'M8-4C28-9 46-8 60 1C46 5 28 6 8 4Z', blade[0]!, blade[1]!, blade[2]!, -8, 6, 2.2); line(c, 'M14 0C28-3 42-3 52 0', blade[1]!, 1.4);
     ink(c, 'M5-9L9-9L9 9L5 9Z', L.trim, '#8a5a20', '#fff3c0', -9, 9, 2); ink(c, 'M-10-2.6H5V2.6H-10Z', '#5b2f3a', '#2a141c', '#a86a6a', -3, 3, 1.6); dot(c, -10, 0, 3, L.trim);
@@ -92,7 +98,7 @@ export function weaponPart(w: WeaponId, L: YulaLook): Part {
   });
   return part('wg' + L.key, 92, 56, 20, 28, (c) => {
     ink(c, 'M-16-3H44V3H-16Z', '#6b4632', '#2f1c16', '#c79a6a', -3, 3, 2); line(c, 'M-6-3v6M2-3v6M10-3v6', L.trim, 1.6);
-    ink(c, 'M40-17L56-21L68-12V12L56 21L40 17C36 6 36-6 40-17Z', L.key === 'y' ? '#9fb0bf' : '#8a5aa8', L.key === 'y' ? '#3c4a5c' : '#2a1238', '#ffffff', -20, 20, 2.8);
+    ink(c, 'M40-17L56-21L68-12V12L56 21L40 17C36 6 36-6 40-17Z', L.key !== 's' ? '#9fb0bf' : '#8a5aa8', L.key !== 's' ? '#3c4a5c' : '#2a1238', '#ffffff', -20, 20, 2.8);
     line(c, 'M48-9l6 4v10l-6 4M60-8v16', L.trim, 2.4); dot(c, 54, 0, 3, L.eye);
   });
 }

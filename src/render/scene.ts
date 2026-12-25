@@ -6,6 +6,7 @@ import { ringRadius } from '../sim/objects';
 import { comboStep } from '../sim/player';
 import { orbitAt } from '../sim/stars';
 import type { Enemy, GodId, Hazard, Proj, Zone } from '../sim/types';
+import type { Seat } from '../sim/seat';
 import type { World } from '../sim/world';
 import { drawGate, drawPillar, drawVoid, paintArena, type ArenaArt } from './arena';
 import { Camera } from './camera';
@@ -15,12 +16,18 @@ import { drawIcon } from './icons';
 import { Particles } from './particles';
 import { INK, dot, glow, ink, makeCanvas, part, put, rgba, shadow, type Ctx } from './sprites';
 import { drawFx, drawNum, star4, zigzag, type Fx, type Num } from './trails';
-import { Cape, LOOK_SHADE, LOOK_YULA, drawYula, weaponPart, yulaState } from './yula';
+import { Cape, LOOKS, LOOK_SHADE, LOOK_YULA, SEAT_COLOR, drawYula, weaponPart, yulaState } from './yula';
 
 const SQ = TUNE.squash;
 export const REWARD_COLOR: Record<string, string> = { charm: '#f0c76a', heal: '#8df08a', ember: '#ffb347', bargain: '#b98aff', elite: '#ffe28a', boss: '#ffe28a', spring: '#7fe6ff' };
 const DANGER = '#ff4a38', HOT = '#fff1e8';
 export interface SceneOpts { numbers: boolean; quality: number; calm: boolean }
+/** Başka bir oyuncudan gelse de herkesin ekranını etkileyen olaylar. */
+const SHARED = new Set(['bossDown', 'bossPhase', 'lastKill', 'roomStart', 'death', 'reward', 'rewardTaken', 'streak']);
+/** Dünyanın yaptığı işler: kimin adına geldiği önemsizdir, ekranda görünüyorsa hissedilir. */
+const AMBIENT = new Set(['hazard', 'wallHit', 'headFall', 'enemySpawn', 'drum']);
+/** Kendi hareketinden doğan izler, gecikmeyi gizleyen kaymayla birlikte çizilir. */
+const OWN = new Set(['swing', 'spin', 'dash', 'quake', 'throw', 'recall', 'ult']);
 const lerp = (a: number, b: number, k: number): number => a + (b - a) * k;
 
 /** Bir dünyayı bir tuvale çizer. Kart önizlemeleri de aynı sınıfı kullanır. */
@@ -31,7 +38,7 @@ export class Scene {
   time = 0; opts: SceneOpts = { numbers: true, quality: 0, calm: false };
   private art: ArenaArt | null = null; private artKey = '';
   private capes = new Map<string, Cape>();
-  private phase = 0; private fxPool: Fx[] = []; private vignette: HTMLCanvasElement | null = null;
+  private phases = [0, 0, 0, 0]; private fxPool: Fx[] = []; private vignette: HTMLCanvasElement | null = null;
   private flash = 0; private flashCol = '#ffffff'; private zoomT = 0; private amb = 0; private doorA = 0; private deadT = 0; private darkA = 0;
   private corpses: { e: Enemy; x: number; y: number; t: number }[] = [];
   private hurtA = 0; private list: { y: number; f: () => void }[] = [];
@@ -48,13 +55,22 @@ export class Scene {
     this.fx.push(f); return f;
   }
   private burst(x: number, y: number, n: number, color: string, sp: number, size = 5, dir = 0, spread = 6.284, z = 24): void {
-    if (this.opts.quality > 0) n = Math.ceil(n * (this.opts.quality > 1 ? 0.35 : 0.6)); if (this.mini) n = Math.ceil(n * 0.4);
+    if (this.opts.quality > 0) n = Math.ceil(n * (this.opts.quality > 1 ? 0.35 : 0.6)); if (this.mini) n = Math.ceil(n * 0.4); if (this.quiet) n = Math.ceil(n * 0.5);
     for (let i = 0; i < n; i++) this.ps.add('spark', x, y, z, dir + (Math.random() - 0.5) * spread, sp * (0.4 + Math.random()), (Math.random() - 0.2) * sp * 0.45, 0.18 + Math.random() * 0.26, size * (0.7 + Math.random() * 0.7), color, 420, 3.4);
   }
   /** Saldırı lütfunun rengi, yoksa ay ışığı. */
-  private atkColor(w: World, slot: 'attack' | 'special' = 'attack'): string { const g = w.player.suretGod ?? w.slotGod(slot); return g ? GODS[g].color : w.cfg.weapon === 'asa' ? '#b9a4ff' : '#9ff5ea'; }
+  private atkColor(w: World, slot: 'attack' | 'special' = 'attack'): string { const g = w.player.suretGod ?? w.slotGod(slot); return g ? GODS[g].color : w.weapon === 'asa' ? '#b9a4ff' : '#9ff5ea'; }
 
   onEvent(w: World, e: GameEvent): void {
+    if (!w.net) { this.show(w, e); return; }
+    const mine = e.who === w.me, cam = this.cam, was = w.cur, feel = SHARED.has(e.type) || (AMBIENT.has(e.type) ? cam.sees(e.x, e.y, 60) : mine);
+    if (!SHARED.has(e.type) && !cam.sees(e.x, e.y, 320)) return;
+    const o = [cam.shake, cam.kx, cam.ky, this.flash, this.zoomT, this.hurtA, this.nums.length] as const;
+    w.cur = w.seats[e.who] ?? was; this.quiet = !feel; this.show(w, mine && OWN.has(e.type) && (cam.ox || cam.oy) ? { ...e, x: e.x + cam.ox, y: e.y + cam.oy } : e); this.quiet = false; w.cur = was;
+    if (!feel) { [cam.shake, cam.kx, cam.ky, this.flash, this.zoomT, this.hurtA] = o; this.nums.length = Math.min(this.nums.length, o[6]); }
+  }
+  private quiet = false;
+  private show(w: World, e: GameEvent): void {
     const cam = this.cam, god = (GODS as Record<string, { color: string }>)[e.s]?.color;
     switch (e.type) {
       case 'swing': {
@@ -117,6 +133,9 @@ export class Scene {
       case 'wallHit': cam.shake += e.heavy ? 14 : 6; for (let i = 0; i < 10; i++) this.ps.add('chunk', e.x, e.y, 20, Math.random() * 6.28, 90 + Math.random() * 150, 130, 0.6, 7, '#a08a90', 700, 1); break;
       case 'headFall': cam.shake += 9; this.burst(e.x, e.y - 40, 24, '#c8ffb0', 380, 8); this.push('boom', e.x, e.y - 60, 0.4, '#c8ffb0', { r: 90 }); break;
       case 'death': this.zoomT = 9; this.setFlash('#ff8a7a', 0.5); cam.shake += 14; this.deadT = 0.001; break;
+      case 'down': this.hurtA = 1; this.zoomT = 0.4; cam.shake += 12; this.setFlash('#ff5a4a', 0.4); this.push('nova', e.x, e.y, 0.6, '#ff5a4a', { r: 150 }); this.burst(e.x, e.y, 18, '#ff8a7a', 320, 6); break;
+      case 'helped': this.push('pillar', e.x, e.y, 0.8, '#9dff9a', { r: 90 }); this.push('nova', e.x, e.y, 0.6, '#9dff9a', { r: 150 }); break;
+      case 'vote': this.push('nova', e.x, e.y, 0.35, SEAT_COLOR[e.who]!, { r: 70 }); break;
       case 'revive': this.push('pillar', e.x, e.y, 1, e.s === 'anka' ? '#ff9a2e' : '#9dff9a', { r: 180 }); this.setFlash('#fff2c0', 0.7); break;
       case 'reflect': this.push('nova', e.x, e.y, 0.25, '#ffe9a8', { r: 60 }); break;
       case 'roomStart': this.reset(); if (!this.mini) this.gore.reset(w.arena); break;
@@ -130,7 +149,7 @@ export class Scene {
   private powerColor(id: string): string { const b = BOON_BY_ID[id]; return b ? GODS[b.god].color : id.startsWith('f_') ? '#ffe28a' : BOON_BY_ID[id] ? '#fff' : id.includes('_') ? '#f0c76a' : '#b98aff'; }
   private setFlash(c: string, a: number): void { this.flash = Math.max(this.flash, a * (this.opts.calm ? 0.35 : 1)); this.flashCol = c; }
   private number(e: GameEvent, col: string): void {
-    if (!this.opts.numbers || this.mini || e.v < 1) return;
+    if (!this.opts.numbers || this.mini || this.quiet || e.v < 1) return;
     const c = e.flag ? '#ffe25a' : e.x2 === 0 ? '#ffffff' : col;
     for (let i = this.nums.length - 1; i >= 0; i--) { const n = this.nums[i]!; if (n.id === e.id && n.t < TUNE.numbers.merge) { n.v += e.v; n.t = Math.min(n.t, 0.12); n.pop = 1; n.x = lerp(n.x, e.x, 0.5); n.y = lerp(n.y, e.y, 0.5); n.crit = n.crit || e.flag; n.big = n.big || e.heavy; if (e.flag || e.x2 === 0) n.color = n.crit ? '#ffe25a' : c; return; } }
     if (this.nums.length > 28) this.nums.shift();
@@ -158,67 +177,74 @@ export class Scene {
     this.doorA = w.phase === 'doors' || w.phase === 'transit' ? Math.min(1, this.doorA + dt * 2) : 0;
     this.darkA += ((w.dark > 0 ? 1 : 0) - this.darkA) * (1 - Math.exp(-dt * 5));
     if (this.deadT > 0) this.deadT += dt;
-    const p = w.player; this.phase += dt * ts * 15 * Math.min(1, Math.hypot(p.vx, p.vy) / 230);
+    for (const s of w.seats) { const p = s.player; this.phases[s.i]! += dt * ts * 15 * Math.min(1, Math.hypot(p.vx, p.vy) / 230); }
     this.cam.update(w, dt, w.phase === 'dead' ? 1.35 : this.zoomT > 0 ? 1.12 : w.phase === 'bossIntro' ? 1.05 : 1);
-    if (p.dashT > 0 && !this.mini) { this.amb += dt; if (this.amb > 0.022) { this.amb = 0; const g = w.slotGod('dash'); this.push('ghost', p.x, p.y, 0.26, g ? GODS[g].color : '#7fe8dc', { dir: p.dashAng, r: p.suretT > 0 ? 1.28 : 1 }); } }
+    if (!this.mini) { this.amb += dt; if (this.amb > 0.022) { this.amb = 0; for (const s of w.seats) if (s.up && s.player.dashT > 0) this.as(w, s, () => { const p = s.player, g = w.slotGod('dash'), me = s.i === w.me; this.push('ghost', p.x + (me ? this.cam.ox : 0), p.y + (me ? this.cam.oy : 0), 0.26, g ? GODS[g].color : w.net ? SEAT_COLOR[s.i]! : '#7fe8dc', { dir: p.dashAng, r: p.suretT > 0 ? 1.28 : 1 }); }); } }
     if (!this.mini && this.opts.quality < 2 && Math.random() < dt * 9) {
-      const v = w.view, x = v.x + (Math.random() - 0.5) * v.hw * 2.2, y = v.y + (Math.random() - 0.5) * v.hh * 2, r = w.region;
+      const v = this.cam.view, x = v.x + (Math.random() - 0.5) * v.hw * 2.2, y = v.y + (Math.random() - 0.5) * v.hh * 2, r = w.region;
       if (r === 0 || this.bossAlt) this.ps.add('glow', x, y, 0, Math.random() * 6, 14, 34 + Math.random() * 40, 2.4, 4 + Math.random() * 3, '#ff8a3a', 0, 0.2);
       else if (r === 1) this.ps.add('glow', x, y, 18, Math.random() * 6, 18, 5, 2.6, 5, '#e8e08a', 0, 0.1);
       else this.ps.add('leaf', x, y, 150, 0.4, 34, -44, 3, 5, Math.random() < 0.5 ? '#ffe9a8' : '#e0a84a', 0, 0);
     }
   }
 
+  /** Bir işi başka bir koltuğun gözünden yapar. */
+  private as(w: World, s: Seat, f: () => void): void { const q = w.cur; w.cur = s; f(); w.cur = q; }
+
   draw(c: Ctx, w: World, a: number): void {
     const cam = this.cam, W = cam.w * cam.dpr, H = cam.h * cam.dpr;
     const key = w.region + ':' + w.arena.layout + ':' + (this.bossAlt ? 1 : 0);
-    if (key !== this.artKey) { this.artKey = key; this.art = paintArena(w.arena, this.bossAlt, this.mini ? 0.7 : this.opts.quality > 1 ? 1 : 1.35); if (!this.mini) this.torches = torchSpots(w.arena); }
+    if (key !== this.artKey) { this.artKey = key; this.art = paintArena(w.arena, this.bossAlt, this.mini ? 0.7 : this.opts.quality > 1 ? 0.9 : 1.2); if (!this.mini) this.torches = torchSpots(w.arena); }
     c.setTransform(1, 0, 0, 1, 0, 0); c.globalAlpha = 1; c.globalCompositeOperation = 'source-over';
     drawVoid(c, w.region, this.bossAlt, W, H, cam.x, cam.y * SQ, this.time, cam.dpr);
     cam.apply(c);
     const art = this.art!; c.drawImage(art.img, -art.ox, -art.oy, art.img.width / art.k, art.img.height / art.k);
-    if (!this.mini) this.gore.draw(c, w.view);
-    const p = w.player, px = lerp(p.px, p.x, a), py = lerp(p.py, p.y, a);
+    if (!this.mini) this.gore.draw(c, cam.view);
+    const p = w.player, px = lerp(p.px, p.x, a) + cam.ox, py = lerp(p.py, p.y, a) + cam.oy, team = w.seats.filter((s) => !s.gone);
+    const at = (s: Seat): [number, number] => (s.i === w.me ? [px, py] : [lerp(s.player.px, s.player.x, a), lerp(s.player.py, s.player.y, a)]);
     if (w.edge > 2) this.edge(c, w);
     for (const f of this.fx) drawFx(c, f, true);
     for (const z of w.zones) if (z.active) this.zone(c, z);
-    if (w.stars.length) this.stars(c, w);
-    if (w.blizzard > 0.05 && w.fusions.some((f) => f.id === 'f_tipi')) this.blizzard(c, px, py, w.blizzard);
-    if (this.opts.quality < 2) { c.globalCompositeOperation = 'lighter'; glow(c, px, py * SQ, this.mini ? 150 : 235 + Math.sin(this.time * 9) * 6, w.player.suretGod ? GODS[w.player.suretGod].color : this.mini ? '#7fd8e8' : '#ff9a55', this.mini ? 0.26 : 0.3, 0.75); if (!this.mini) for (const t of this.torches) if (w.onScreen(t.x, t.y, 160)) glow(c, t.x, t.y * SQ, 150 + Math.sin(this.time * 8 + t.x) * 8, TORCH[w.region]!, 0.32, 0.7); c.globalCompositeOperation = 'source-over'; }
+    for (const s of team) { if (s.stars.length) this.as(w, s, () => this.stars(c, w)); if (s.blizzard > 0.05 && s.fusions.some((f) => f.id === 'f_tipi')) this.blizzard(c, ...at(s), s.blizzard); }
+    if (w.net) for (const s of team) if (s.player.down) this.fallen(c, s, w.phase === 'fight');
+    if (this.opts.quality < 2) { c.globalCompositeOperation = 'lighter'; glow(c, px, py * SQ, this.mini ? 150 : 235 + Math.sin(this.time * 9) * 6, w.player.suretGod ? GODS[w.player.suretGod].color : this.mini ? '#7fd8e8' : '#ff9a55', this.mini ? 0.26 : 0.3, 0.75); if (!this.mini) for (const t of this.torches) if (cam.sees(t.x, t.y, 160)) glow(c, t.x, t.y * SQ, 150 + Math.sin(this.time * 8 + t.x) * 8, TORCH[w.region]!, 0.32, 0.7); c.globalCompositeOperation = 'source-over'; }
     if (this.darkA < 0.05) for (const h of w.hazards) if (h.active) this.hazard(c, h);
 
     // y sıralı varlıklar
-    const L = this.list, see = (x: number, y: number): boolean => this.mini || w.onScreen(x, y, 130); L.length = 0;
+    const L = this.list, see = (x: number, y: number): boolean => this.mini || cam.sees(x, y, 130); L.length = 0;
     w.arena.pillars.forEach((q, i) => see(q.x, q.y) && L.push({ y: q.y, f: () => drawPillar(c, w.region, q.x, q.y, q.r, i) }));
     this.torches.forEach((q, i) => see(q.x, q.y) && L.push({ y: q.y, f: () => drawTorch(c, q.x, q.y, w.region, this.time, i) }));
     for (const o of w.drops) L.push({ y: o.y, f: () => drawDrop(c, o.x, o.y, this.time + o.x, o.v > TUNE.drop.heal, o.t > TUNE.drop.life - 2 && Math.sin(o.t * 16) < 0 ? 0.35 : 1) });
-    for (const d of w.doors) L.push({ y: d.y, f: () => this.door(c, d) });
+    w.doors.forEach((d, i) => L.push({ y: d.y, f: () => this.door(c, d, w.net ? team.filter((s) => s.vote === i) : []) }));
     if (w.springAt) { const s = w.springAt; L.push({ y: s.y - 40, f: () => this.spring(c, s) }); }
     for (const k of this.corpses) L.push({ y: k.y, f: () => { c.save(); c.globalAlpha = 1 - k.t / 0.22; const s = 1 + k.t * 1.6; c.translate(k.x, k.y * SQ); c.scale(s, 1 / s); drawFoe(c, k.e, 0, 0, this.time); c.restore(); } });
     for (const e of w.enemies) { if (!e.alive || (!e.boss && !see(e.x, e.y))) continue; const x = lerp(e.px, e.x, a), y = lerp(e.py, e.y, a); L.push({ y: e.flying ? y + 12 : y, f: () => this.enemy(c, w, e, x, y, px, py) }); }
-    for (const q of w.projs) if (q.active) L.push({ y: q.y, f: () => this.proj(c, w, q, lerp(q.px, q.x, a), lerp(q.py, q.y, a)) });
-    if (w.charms.has('s_halka')) for (let k = 0; k < 3; k++) { const o = orbitAt(w, k), ox = o.x - p.x + px, oy = o.y - p.y + py; L.push({ y: oy, f: () => { const col = this.atkColor(w); c.globalCompositeOperation = 'lighter'; glow(c, ox, oy * SQ - 18, 30, col, 0.8); star4(c, ox, oy * SQ - 18, 17, this.time * 6, col); c.globalCompositeOperation = 'source-over'; } }); }
-    for (const b of w.birds) if (b.active) L.push({ y: b.y, f: () => this.bird(c, w, b.kind, lerp(b.px, b.x, a), lerp(b.py, b.y, a), b.state === 'orbit' ? Math.cos(b.ang + 1.57) : b.vx, b.state !== 'orbit', b.ang) });
+    for (const q of w.projs) if (q.active && see(q.x, q.y)) L.push({ y: q.y, f: () => this.as(w, w.seats[q.who]!, () => this.proj(c, w, q, lerp(q.px, q.x, a), lerp(q.py, q.y, a))) });
+    for (const s of team) this.as(w, s, () => { const p = s.player, [px, py] = at(s);
+    if (w.charms.has('s_halka')) for (let k = 0; k < 3; k++) { const o = orbitAt(w, k), ox = o.x - p.x + px, oy = o.y - p.y + py, col = this.atkColor(w); L.push({ y: oy, f: () => { c.globalCompositeOperation = 'lighter'; glow(c, ox, oy * SQ - 18, 30, col, 0.8); star4(c, ox, oy * SQ - 18, 17, this.time * 6, col); c.globalCompositeOperation = 'source-over'; } }); }
+    for (const b of w.birds) if (b.active) L.push({ y: b.y, f: () => this.bird(c, s.fusions.some((f) => f.id === 'f_kartal'), b.kind, lerp(b.px, b.x, a), lerp(b.py, b.y, a), b.state === 'orbit' ? Math.cos(b.ang + 1.57) : b.vx, b.state !== 'orbit', b.ang) });
+    if (s.up && w.bargains.has('golge')) L.push({ y: lerp(s.twin.py, s.twin.y, a), f: () => this.as(w, s, () => this.twin(c, w, a)) });
+    if (!(w.phase === 'dead' && this.deadT > 0.9)) L.push({ y: py, f: () => this.as(w, s, () => this.player(c, w, px, py)) }); });
     if (w.orb) { const o = w.orb; L.push({ y: o.y, f: () => this.orb(c, o.x, o.y, o.kind, o.god) }); }
-    if (w.bargains.has('golge')) L.push({ y: lerp(w.twin.py, w.twin.y, a), f: () => this.twin(c, w, a) });
-    if (!(w.phase === 'dead' && this.deadT > 0.9)) L.push({ y: py, f: () => this.player(c, w, px, py) });
     L.sort((m, n) => m.y - n.y); for (const o of L) o.f();
 
     this.ps.draw(c, false); c.globalCompositeOperation = 'lighter'; this.ps.draw(c, true); c.globalCompositeOperation = 'source-over';
-    if (!this.mini) this.shade(c, w, a, px, py, W, H);
+    if (!this.mini) this.shade(c, w, a, team.map(at), W, H);
     for (const f of this.fx) drawFx(c, f, false);
-    if (this.darkA >= 0.05) { c.setTransform(1, 0, 0, 1, 0, 0); c.fillStyle = `rgba(2,1,6,${0.93 * this.darkA})`; c.fillRect(0, 0, W, H); cam.apply(c); for (const h of w.hazards) if (h.active) this.hazard(c, h); c.globalCompositeOperation = 'lighter'; glow(c, px, py * SQ - 20, 70, '#7fe8dc', 0.55); c.globalCompositeOperation = 'source-over'; }
+    if (this.darkA >= 0.05) { c.setTransform(1, 0, 0, 1, 0, 0); c.fillStyle = `rgba(2,1,6,${0.93 * this.darkA})`; c.fillRect(0, 0, W, H); cam.apply(c); for (const h of w.hazards) if (h.active) this.hazard(c, h); c.globalCompositeOperation = 'lighter'; for (const s of team) { const [x, y] = at(s); glow(c, x, y * SQ - 20, 70, SEAT_COLOR[s.i]!, 0.55); } c.globalCompositeOperation = 'source-over'; }
+    if (w.net) for (const s of team) if (s.i !== w.me || s.player.down) this.tag(c, s, ...at(s));
     for (const n of this.nums) drawNum(c, n);
     if (!this.mini) this.overlay(c, w, W, H);
   }
 
   /** Sis, karanlık, ışık delikleri ve karanlıkta kalan gözler. */
-  private shade(c: Ctx, w: World, a: number, px: number, py: number, W: number, H: number): void {
+  private shade(c: Ctx, w: World, a: number, team: [number, number][], W: number, H: number): void {
     const D = (this.dark ??= new Darkness()), q = this.opts.quality, t = this.time, fl = (i: number): number => 1 + Math.sin(t * 9 + i * 2.1) * 0.035 + Math.sin(t * 23 + i) * 0.02;
     if (q < 1) D.fog(c, this.cam, w.region, t);
     D.begin(this.cam, w, this.bossAlt, 1 / 60);
-    D.light(px, py * SQ - 14, (w.player.suretT > 0 ? 350 : 268 + w.frenzy * 40) * fl(0), 1);
-    this.torches.forEach((o, i) => D.light(o.x, o.y * SQ - 20, 170 * fl(i + 1), 0.85));
+    for (const [x, y] of team) D.light(x, y * SQ - 14, (w.player.suretT > 0 ? 420 : 340 + w.frenzy * 40) * fl(0), 1);
+    for (const o of w.arena.pillars) D.light(o.x, o.y * SQ - o.r, o.r * 3.4, 0.5);
+    this.torches.forEach((o, i) => D.light(o.x, o.y * SQ - 20, 235 * fl(i + 1), 0.9));
     for (const o of w.arena.vents) D.light(o.x, o.y * SQ, o.r * 1.5, 0.35);
     for (const o of w.doors) D.light(o.x, o.y * SQ - 50, 170, 0.95);
     if (w.orb) D.light(w.orb.x, w.orb.y * SQ - 30, 170, 0.95);
@@ -227,12 +253,12 @@ export class Scene {
     for (const e of w.enemies) if (e.alive && !e.hidden && !e.boss && (e.elite || e.state === 'windup' || e.burn > 0 || e.kind === 'kozcu')) D.light(e.x, e.y * SQ - 24, e.elite ? 110 : 72, 0.7);
     for (const h of w.hazards) if (h.active) { const R = h.shape === 'line' ? h.len * 0.5 : h.shape === 'ring' ? 0 : h.r, k = h.shape === 'circle' ? 0 : 0.5; if (R) D.light(h.x + Math.cos(h.ang) * R * (h.shape === 'line' ? 1 : k), (h.y + Math.sin(h.ang) * R * (h.shape === 'line' ? 1 : k)) * SQ, R * 1.35 + 20, 0.75); else D.light(h.x, h.y * SQ, Math.max(h.r, h.r2) * 1.3, 0.6); }
     for (const o of w.projs) if (o.active) D.light(o.x, o.y * SQ - 18, 62, 0.8);
-    for (const o of w.stars) D.light(o.x, o.y * SQ - 10, 58, 0.65);
+    for (const s of w.seats) for (const o of s.stars) D.light(o.x, o.y * SQ - 10, 58, 0.65);
     for (const o of w.drops) D.light(o.x, o.y * SQ - 10, 46, 0.7);
     for (const z of w.zones) if (z.active) D.light(z.kind === 'wire' || z.kind === 'fireline' ? (z.x + z.x2) / 2 : z.x, (z.kind === 'wire' || z.kind === 'fireline' ? (z.y + z.y2) / 2 : z.y) * SQ, 60 + z.r * 1.5, 0.8);
     if (q < 3) for (const f of this.fx) { if (f.kind === 'ghost' || f.kind === 'scorch') continue; const k = 1 - f.t / f.life; D.light(f.x, f.y * SQ - 16, Math.min(330, 50 + f.r * 1.4), k * 0.9); if (f.kind === 'bolt') D.light(f.x2, f.y2 * SQ - 16, 90, k); }
     D.end(c, W, H); this.cam.apply(c);
-    c.globalCompositeOperation = 'lighter'; for (const o of this.torches) { if (!w.onScreen(o.x, o.y, 90)) continue; const f = fl(o.x); glow(c, o.x, o.y * SQ - 52, 30 * f, TORCH[w.region]!, 0.85); glow(c, o.x, o.y * SQ - 48, 11 * f, '#fff0c8', 0.9); } for (const e of w.enemies) if (e.alive && w.onScreen(e.x, e.y, 60)) drawEyes(c, e, lerp(e.px, e.x, a), lerp(e.py, e.y, a)); c.globalCompositeOperation = 'source-over';
+    c.globalCompositeOperation = 'lighter'; for (const o of this.torches) { if (!this.cam.sees(o.x, o.y, 90)) continue; const f = fl(o.x); glow(c, o.x, o.y * SQ - 52, 30 * f, TORCH[w.region]!, 0.85); glow(c, o.x, o.y * SQ - 48, 11 * f, '#fff0c8', 0.9); } for (const e of w.enemies) if (e.alive && this.cam.sees(e.x, e.y, 60)) drawEyes(c, e, lerp(e.px, e.x, a), lerp(e.py, e.y, a)); c.globalCompositeOperation = 'source-over';
   }
 
   // ───────── parçalar
@@ -241,32 +267,33 @@ export class Scene {
   private ys = yulaState();
   private player(c: Ctx, w: World, x: number, y: number): void {
     const p = w.player, s = this.ys;
-    s.x = x; s.y = y; s.look = LOOK_YULA; s.weapon = w.cfg.weapon; s.t = this.time; s.phase = this.phase; s.run = p.dashT > 0 ? 0.3 : Math.min(1, Math.hypot(p.vx, p.vy) / 200); s.face = p.act === 'none' ? p.face : p.aim;
+    s.x = x; s.y = y; s.look = LOOKS[w.cur.i] ?? LOOK_YULA; s.weapon = w.weapon; s.t = this.time; s.phase = this.phases[w.cur.i]!; s.run = p.dashT > 0 ? 0.3 : Math.min(1, Math.hypot(p.vx, p.vy) / 200); s.face = p.act === 'none' ? p.face : p.aim;
     s.dash = p.dashT > 0 ? 1 : 0; s.hurt = p.hurtT > 0 ? p.hurtT * 2 : 0; s.flash = p.hurtT > 0.25 ? 1 : 0; s.suret = p.suretT > 0 ? p.suretGod : null; s.sc = s.suret ? TUNE.suret.scale : 1; s.counts = this.counts(w); s.step = p.step; s.squash = 0; s.mode = 'none'; s.atk = -1; s.armed = true;
     if (p.act === 'attack') { const st = comboStep(w, p.step), tot = st.wind + st.act + st.rec; s.atk = p.actT / p.actDur; s.wind = st.wind / tot; s.arc = st.arc; s.mode = st.shape === 'arc' ? 'arc' : st.shape === 'shot' ? 'aim' : 'smash'; s.squash = s.atk < s.wind ? -0.35 : Math.max(0, 0.7 - (s.atk - s.wind) * 3); }
-    else if (p.act === 'special') { s.atk = Math.min(1, p.actT / p.actDur); if (w.cfg.weapon === 'kilic') s.mode = 'spin'; else if (w.cfg.weapon === 'gurz') { s.mode = 'smash'; s.wind = 0; } else { s.mode = 'cast'; s.armed = w.daggersOut() < 2; } }
+    else if (p.act === 'special') { s.atk = Math.min(1, p.actT / p.actDur); if (w.weapon === 'kilic') s.mode = 'spin'; else if (w.weapon === 'gurz') { s.mode = 'smash'; s.wind = 0; } else { s.mode = 'cast'; s.armed = w.daggersOut() < 2; } }
     else if (p.act === 'spin') { s.mode = 'spin'; s.atk = (p.actT * 2.6) % 1; } else if (p.act === 'charge') { s.mode = 'charge'; s.atk = p.chargeV; s.squash = 0.4 * p.chargeV; } else if (p.act === 'ult') { s.mode = 'cast'; s.atk = 0.5; s.squash = -0.5; }
-    if (w.cfg.weapon === 'hancer' && w.daggersOut() >= 2 && p.act !== 'attack') s.armed = false;
+    if (w.weapon === 'hancer' && w.daggersOut() >= 2 && p.act !== 'attack') s.armed = false;
+    if (p.down && w.net) { s.flash = 0; s.run = 0; s.face = 1.2; c.save(); c.globalAlpha = 0.85; c.translate(x, y * SQ - 8); c.rotate(1.42); c.translate(-x, -y * SQ + 22); drawYula(c, s, null); c.restore(); return; }
     if (w.phase === 'dead') { s.squash = Math.min(1.6, this.deadT * 2.4); s.flash = 1; }
     shadow(c, x, y * SQ + 1, 17 * s.sc);
     if (p.act === 'charge') { c.globalCompositeOperation = 'lighter'; glow(c, x, y * SQ - 60, 20 + 50 * p.chargeV, this.atkColor(w, 'special'), 0.5 + p.chargeV * 0.5); c.strokeStyle = rgba(this.atkColor(w, 'special'), 0.8); c.lineWidth = 3; c.beginPath(); const R = 90 + 85 * p.chargeV; c.ellipse(x, y * SQ, R, R * SQ, 0, 0, 6.284); c.stroke(); c.globalCompositeOperation = 'source-over'; }
     if (p.iframes > 0 && p.hurtT <= 0 && p.act === 'none' && Math.sin(this.time * 40) > 0.5) c.globalAlpha = 0.55;
-    drawYula(c, s, this.cape('p', x, y, s.sc, Math.sin(s.face) < -0.35)); c.globalAlpha = 1;
+    drawYula(c, s, this.cape('p' + w.cur.i, x, y, s.sc, Math.sin(s.face) < -0.35)); c.globalAlpha = 1;
     if (p.shield > 0) { c.globalCompositeOperation = 'lighter'; glow(c, x, y * SQ - 28, 58, '#ffb3e6', 0.45); c.strokeStyle = 'rgba(255,200,240,.9)'; c.lineWidth = 2.4; c.beginPath(); c.ellipse(x, y * SQ - 30, 32, 44, 0, 0, 6.284); c.stroke(); c.globalCompositeOperation = 'source-over'; }
     if (p.perfectReady) { c.globalCompositeOperation = 'lighter'; glow(c, x, y * SQ - 30, 60, '#fff6d8', 0.6 + Math.sin(this.time * 20) * 0.2); c.globalCompositeOperation = 'source-over'; }
     if (p.slowWorldT > 0) { c.strokeStyle = 'rgba(125,255,184,.8)'; c.lineWidth = 4; c.beginPath(); c.ellipse(x, y * SQ, 30, 30 * SQ, 0, -1.57, -1.57 + 6.284 * Math.min(1, p.slowWorldT / 4)); c.stroke(); }
   }
   private twin(c: Ctx, w: World, a: number): void {
     const t = w.twin, x = lerp(t.px, t.x, a), y = lerp(t.py, t.y, a), s = yulaState();
-    s.x = x; s.y = y; s.look = LOOK_SHADE; s.weapon = w.cfg.weapon; s.t = this.time; s.phase = this.phase; s.run = Math.min(1, Math.hypot(t.x - t.px, t.y - t.py) / 3); s.face = t.swing > 0 ? t.ang : w.player.face; s.sc = 0.92;
+    s.x = x; s.y = y; s.look = LOOK_SHADE; s.weapon = w.weapon; s.t = this.time; s.phase = this.phases[w.cur.i]!; s.run = Math.min(1, Math.hypot(t.x - t.px, t.y - t.py) / 3); s.face = t.swing > 0 ? t.ang : w.player.face; s.sc = 0.92;
     if (t.swing > 0) { s.mode = s.weapon === 'asa' ? 'aim' : 'arc'; s.atk = 1 - t.swing / 0.22; s.wind = 0; s.arc = 2.6; }
-    c.globalAlpha = 0.62; drawYula(c, s, this.cape('t', x, y, 0.92, Math.sin(s.face) < -0.35)); c.globalAlpha = 1;
+    c.globalAlpha = 0.62; drawYula(c, s, this.cape('t' + w.cur.i, x, y, 0.92, Math.sin(s.face) < -0.35)); c.globalAlpha = 1;
   }
   private enemy(c: Ctx, w: World, e: Enemy, x: number, y: number, px: number, py: number): void {
     if (e.kind === 'golge' || e.kind === 'ikiz') {
       if (e.spawnT > 0) return;
       const s = yulaState(), k = Math.min(1, e.atkT / (e.dur || 1)), rec = e.kind === 'golge' ? w.cfg.shadow : null;
-      s.x = x; s.y = y; s.look = LOOK_SHADE; s.weapon = rec?.weapon ?? w.cfg.weapon; s.t = this.time; s.phase = this.time * 13; s.run = e.moving ? 1 : 0; s.face = e.face; s.flash = e.flash > 0 ? 0.8 : 0; s.sc = 1.12; s.dash = e.state === 'dash' ? 1 : 0; s.squash = e.squash * 0.3;
+      s.x = x; s.y = y; s.look = LOOK_SHADE; s.weapon = rec?.weapon ?? w.weapon; s.t = this.time; s.phase = this.time * 13; s.run = e.moving ? 1 : 0; s.face = e.face; s.flash = e.flash > 0 ? 0.8 : 0; s.sc = 1.12; s.dash = e.state === 'dash' ? 1 : 0; s.squash = e.squash * 0.3;
       if (rec) for (const b of rec.boons) { const g = BOON_BY_ID[b.id]?.god; if (g) s.counts[g] = (s.counts[g] ?? 0) + b.level; }
       if (e.state === 'swing') { s.mode = s.weapon === 'asa' ? 'aim' : 'arc'; s.atk = k < 1 ? k * 0.55 : 0.8; s.wind = 0.55; s.step = e.n; } else if (e.state === 'spin') { s.mode = k < 0.95 ? 'charge' : 'spin'; s.atk = k; } else if (e.state === 'cast') { s.mode = 'cast'; s.atk = k; }
       shadow(c, x, y * SQ + 1, 19); c.globalCompositeOperation = 'lighter'; glow(c, x, y * SQ - 28, 60, '#b04aff', 0.45); c.globalCompositeOperation = 'source-over';
@@ -337,8 +364,8 @@ export class Scene {
     else { c.globalCompositeOperation = 'lighter'; glow(c, 0, 0, 24, '#ffe9a8', 1); }
     c.restore(); c.globalCompositeOperation = 'source-over';
   }
-  private bird(c: Ctx, w: World, kind: string, x: number, y: number, vx: number, dive: boolean, ang: number): void {
-    const eagle = w.fusions.some((f) => f.id === 'f_kartal'), col = kind === 'buz' ? '#d6f4ff' : eagle ? '#8fd3ff' : '#ffb3e6', f = Math.sin(this.time * (dive ? 5 : 16) + ang * 3), s = (eagle ? 1.45 : 1) * (vx < 0 ? -1 : 1), z = 34;
+  private bird(c: Ctx, eagle: boolean, kind: string, x: number, y: number, vx: number, dive: boolean, ang: number): void {
+    const col = kind === 'buz' ? '#d6f4ff' : eagle ? '#8fd3ff' : '#ffb3e6', f = Math.sin(this.time * (dive ? 5 : 16) + ang * 3), s = (eagle ? 1.45 : 1) * (vx < 0 ? -1 : 1), z = 34;
     const b = part('bd' + col, 34, 22, 17, 11, (g) => { ink(g, 'M-14 3C-6-6 5-7 10-3L16 0L10 2C4 7-6 6-14 3Z', '#ffffff', col, '#ffffff', -7, 6, 1.5); dot(g, 9, -1, 1.3, INK); });
     const wg = part('bw' + col, 28, 22, 3, 17, (g) => { ink(g, 'M-1 0C4-12 12-16 23-14L17-8L19-4L11-3L7 2Z', '#ffffff', col, '#ffffff', -16, 2, 1.4); });
     c.fillStyle = 'rgba(3,2,8,.3)'; c.beginPath(); c.ellipse(x, y * SQ, 7, 3, 0, 0, 6.284); c.fill();
@@ -349,11 +376,26 @@ export class Scene {
     const col = god ? GODS[god].color : REWARD_COLOR[kind] ?? '#fff6d8', Y = y * SQ - 34 + Math.sin(this.time * 5) * 4; shadow(c, x, y * SQ, 14);
     c.globalCompositeOperation = 'lighter'; glow(c, x, Y, 76, col, 0.8); c.globalCompositeOperation = 'source-over'; dot(c, x, Y, 21, INK); c.strokeStyle = col; c.lineWidth = 3; c.stroke(); drawIcon(c, god ?? (kind === 'boon' ? 'star' : kind), x, Y, 26, col);
   }
-  private door(c: Ctx, d: { x: number; y: number; reward: string; god: GodId | null; to: string }): void {
+  /** Yerdeki oyuncunun çevresi: arkadaşı halkanın içinde durdukça dolar. */
+  private fallen(c: Ctx, s: Seat, fight: boolean): void {
+    const p = s.player, y = p.y * SQ, R = TUNE.coop.reviveR, col = SEAT_COLOR[s.i]!; if (!fight && p.reviveT <= 0) return;
+    c.save(); c.translate(p.x, y); c.scale(1, SQ); c.fillStyle = rgba(col, 0.1); c.beginPath(); c.arc(0, 0, R, 0, 6.284); c.fill();
+    c.lineCap = 'round'; c.setLineDash([12, 12]); c.lineDashOffset = -this.time * 22; c.strokeStyle = rgba(col, 0.75); c.lineWidth = 3; c.stroke(); c.setLineDash([]);
+    if (p.reviveT > 0) { c.strokeStyle = '#ffffff'; c.lineWidth = 7; c.beginPath(); c.arc(0, 0, R, -1.571, -1.571 + 6.283 * Math.min(1, p.reviveT)); c.stroke(); } c.restore();
+  }
+  /** Arkadaşların adı ve canı. Yazı her ekranda aynı boydadır. */
+  private tag(c: Ctx, s: Seat, x: number, y: number): void {
+    const p = s.player, col = SEAT_COLOR[s.i]!, u = this.cam.dpr / this.cam.S; c.save(); c.translate(x, y * SQ - (p.down ? 44 : 96)); c.scale(u, u); c.textAlign = 'center'; c.textBaseline = 'alphabetic'; c.lineJoin = 'round';
+    c.font = '700 14px system-ui, "Segoe UI", Roboto, sans-serif'; c.lineWidth = 4; c.strokeStyle = 'rgba(7,5,11,.9)'; const t = p.down ? s.cfg.name + ' yerde' : s.cfg.name; c.strokeText(t, 0, 0); c.fillStyle = col; c.fillText(t, 0, 0);
+    if (!p.down) { const k = Math.max(0, p.hp / p.maxHp); c.fillStyle = 'rgba(7,5,11,.9)'; c.fillRect(-25, 4, 50, 7); c.fillStyle = k < 0.3 ? '#ff4a38' : col; c.fillRect(-23, 6, 46 * k, 3); }
+    c.restore();
+  }
+  private door(c: Ctx, d: { x: number; y: number; reward: string; god: GodId | null; to: string }, votes: Seat[]): void {
     const col = d.god ? GODS[d.god].color : d.to === 'spring' ? REWARD_COLOR.spring! : d.to === 'boss' ? '#ff9a6a' : REWARD_COLOR[d.reward] ?? '#fff', k = this.doorA, y = d.y * SQ;
     c.save(); c.translate(0, (1 - k) * 30); c.globalAlpha = k; drawGate(c, d.x, d.y, k, col); c.restore();
     const Y = y - 124 + Math.sin(this.time * 3 + d.x) * 3; c.globalAlpha = k; dot(c, d.x, Y, 23, INK); c.strokeStyle = col; c.lineWidth = 3.4; c.stroke(); if (d.reward === 'elite') { c.strokeStyle = '#ffe28a'; c.lineWidth = 2; c.setLineDash([6, 5]); c.beginPath(); c.arc(d.x, Y, 29, 0, 6.284); c.stroke(); c.setLineDash([]); }
     drawIcon(c, d.to === 'spring' ? 'spring' : d.to === 'boss' ? 'boss' : d.god ?? d.reward, d.x, Y, 30, col); if (d.reward === 'elite') drawIcon(c, 'elite', d.x + 21, Y + 18, 18, '#ffe28a'); c.globalAlpha = 1;
+    votes.forEach((s, i) => { const x = d.x + (i - (votes.length - 1) / 2) * 19; dot(c, x, Y + 37, 8, INK); dot(c, x, Y + 37, 5.6, SEAT_COLOR[s.i]!); });
   }
   private spring(c: Ctx, s: { x: number; y: number; used: boolean }): void {
     const y = s.y * SQ, a = s.used ? 0.35 : 1; c.fillStyle = INK; c.beginPath(); c.ellipse(s.x, y, 66, 46, 0, 0, 6.284); c.fill();
@@ -368,7 +410,7 @@ export class Scene {
   }
   private overlay(c: Ctx, w: World, W: number, H: number): void {
     const cam = this.cam; c.setTransform(1, 0, 0, 1, 0, 0);
-    if (!this.vignette) { const [cv, g] = makeCanvas(128, 128); const r = g.createRadialGradient(64, 60, 34, 64, 64, 92); r.addColorStop(0, 'rgba(0,0,0,0)'); r.addColorStop(1, 'rgba(2,0,2,.86)'); g.fillStyle = r; g.fillRect(0, 0, 128, 128); this.vignette = cv; }
+    if (!this.vignette) { const [cv, g] = makeCanvas(128, 128); const r = g.createRadialGradient(64, 60, 34, 64, 64, 92); r.addColorStop(0, 'rgba(0,0,0,0)'); r.addColorStop(1, 'rgba(2,0,2,.52)'); g.fillStyle = r; g.fillRect(0, 0, 128, 128); this.vignette = cv; }
     c.drawImage(this.vignette, 0, 0, W, H);
     const p = w.player, low = p.hp / p.maxHp < 0.3 && p.hp > 0 ? (this.opts.calm ? 0.35 : 0.35 + 0.25 * Math.sin(this.time * 6)) : 0, red = Math.max(low, this.hurtA * 0.6);
     if (red > 0.02) { const g = c.createRadialGradient(W / 2, H / 2, Math.min(W, H) * 0.42, W / 2, H / 2, Math.max(W, H) * 0.62); g.addColorStop(0, 'rgba(200,20,30,0)'); g.addColorStop(1, `rgba(210,24,36,${red})`); c.fillStyle = g; c.fillRect(0, 0, W, H); }
@@ -376,10 +418,12 @@ export class Scene {
     if (this.flash > 0.01) { c.globalCompositeOperation = 'lighter'; c.fillStyle = rgba(this.flashCol, Math.min(0.7, this.flash)); c.fillRect(0, 0, W, H); c.globalCompositeOperation = 'source-over'; }
     // ekran dışı tehdit okları
     const d = cam.dpr, m = 26 * d, top = 74 * d; let n = 0;
-    const mark = (x: number, y: number, col: string): void => {
+    const mark = (x: number, y: number, col: string, big = 1): void => {
       const [sx0, sy0] = cam.toScreen(x, y), sx = sx0 * d, sy = sy0 * d - 20 * d; if (sx > -6 * d && sx < W + 6 * d && sy > 30 * d && sy < H + 6 * d) return; if (n++ > 5) return;
-      const X = Math.max(m, Math.min(W - m, sx)), Y = Math.max(top, Math.min(H - m, sy)), a = Math.atan2(sy - Y, sx - X); c.save(); c.translate(X, Y); c.rotate(a); c.scale(d, d); c.fillStyle = INK; c.beginPath(); c.moveTo(17, 0); c.lineTo(-9, -13); c.lineTo(-4, 0); c.lineTo(-9, 13); c.closePath(); c.fill(); c.fillStyle = col; c.beginPath(); c.moveTo(12, 0); c.lineTo(-5, -8); c.lineTo(-1, 0); c.lineTo(-5, 8); c.closePath(); c.fill(); c.restore();
+      const X = Math.max(m, Math.min(W - m, sx)), Y = Math.max(top, Math.min(H - m, sy)), a = Math.atan2(sy - Y, sx - X); c.save(); c.translate(X, Y); c.rotate(a); c.scale(d * big, d * big); c.fillStyle = INK; c.beginPath(); c.moveTo(17, 0); c.lineTo(-9, -13); c.lineTo(-4, 0); c.lineTo(-9, 13); c.closePath(); c.fill(); c.fillStyle = col; c.beginPath(); c.moveTo(12, 0); c.lineTo(-5, -8); c.lineTo(-1, 0); c.lineTo(-5, 8); c.closePath(); c.fill(); c.restore();
     };
+    if (w.net) for (const s of w.seats) if (!s.gone && s.i !== w.me) mark(s.player.x, s.player.y, SEAT_COLOR[s.i]!, s.player.down ? 1.5 + Math.sin(this.time * 9) * 0.2 : 1.25);
+    n = 0;
     if (w.phase === 'fight') for (const e of w.enemies) if (e.alive && !e.hidden && e.spawnT <= 0) mark(e.x, e.y, e.state === 'windup' ? '#ff4a38' : e.elite || e.boss ? '#ffe28a' : '#f0e6ff');
     if (w.phase === 'doors') for (const q of w.doors) mark(q.x, q.y, q.god ? GODS[q.god].color : REWARD_COLOR[q.reward] ?? '#fff');
   }

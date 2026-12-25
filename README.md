@@ -21,6 +21,44 @@ Terminalde yazan adresi (genellikle `http://localhost:5173`) tarayıcıda aç.
 
 Sayfa açılmazsa Windows güvenlik duvarında Node.js’e özel ağ izni ver. Tarayıcı menüsündeki “Ana ekrana ekle” ile tam ekrana yakın oynanır. Ses ilk dokunuşta açılır; iPhone’da sessiz anahtarı oyunun sesini de kısabilir.
 
+## Arkadaşlarla oynamak (2–4 kişi)
+
+Odaları küçük bir Node sunucusu tutar. Bir kişi sunucuyu çalıştırır, herkes onun adresini açar.
+
+### Aynı Wi-Fi’da
+
+1. Bir bilgisayarda: `npm run play`
+2. Terminalde yazan **Aynı Wi-Fi** adresini (örneğin `http://192.168.1.20:8080`) herkes kendi telefonunda ya da bilgisayarında açar.
+3. Bir kişi **Arkadaşlarla oyna → Oda kur** der. Ötekiler dört harfli kodu yazar ya da oda sahibinin kopyalayıp gönderdiği bağlantıyı açar.
+4. Oda sahibi koşuyu başlatır.
+
+Bilgisayar açık, terminal çalışır kalmalı. Adres açılmıyorsa Windows güvenlik duvarında Node.js’e özel ağ izni ver. Oyun önceden derlendiyse `npm start` yeter. Kapı numarasını `PORT` ortam değişkeni belirler (varsayılan 8080).
+
+### İnternetten
+
+Arkadaşların başka evdeyse projeyi Node çalıştıran bir barındırma hizmetine koy:
+
+- Derleme komutu: `npm install --include=dev && npm run build`
+- Başlatma komutu: `npm start`
+- Hizmet WebSocket’i desteklemeli ve tek kopya çalışmalı; odalar bellekte durur, sunucu yeniden başlarsa silinir.
+
+Oyunu düz bir web sitesinde, odaları ayrı bir sunucuda tutmak istersen derlerken `VITE_KUT_SERVER=wss://sunucu-adresin/ws` ver.
+
+### Birlikteyken değişenler
+
+| | 1 kişi | 2 | 3 | 4 |
+|---|---|---|---|---|
+| Düşman sayısı | ×1 | ×1,7 | ×2,4 | ×3,1 |
+| Düşman canı | ×1 | ×1,55 | ×2,1 | ×2,65 |
+| Düşman hasarı | ×1 | ×1,2 | ×1,4 | ×1,6 |
+
+Patronların canı kişi başına ×1,2 artar (4 kişide ×4,6), vuruşları aynı kalır.
+
+- Düşen arkadaşını, yanında birkaç saniye durarak kaldırırsın. Oda temizlenince düşenler kendiliğinden kalkar. Herkes düşerse koşu biter.
+- Herkes kendi lütfunu seçer. Kapıya yürüyen, o kapıya oy vermiş olur.
+- Bağlantısı kopan, aynı koşuya geri dönebilir.
+- Duraklatma düğmesi arkadaşlarla oynarken oyunu durdurmaz.
+
 ## Oynanış
 
 | | Dokunmatik | Klavye |
@@ -49,7 +87,7 @@ Kırmızı alan parladığı anda atılırsan **kusursuz kaçış** olur: zaman 
 npm run build
 ```
 
-Çıkan `dist/` klasörü düz bir web sitesidir ve sunucu kodu istemez. Netlify Drop, Cloudflare Pages, GitHub Pages ya da herhangi bir web sunucusuna yükle; göreli yollar kullanıldığı için alt klasörde de çalışır. Yayına çıkmadan bakmak için `npm run preview`.
+Çıkan `dist/` klasörü düz bir web sitesidir ve tek kişilik oyun için sunucu kodu istemez (arkadaşlarla oynamak için yukarıdaki Node sunucusu gerekir). Netlify Drop, Cloudflare Pages, GitHub Pages ya da herhangi bir web sunucusuna yükle; göreli yollar kullanıldığı için alt klasörde de çalışır. Yayına çıkmadan bakmak için `npm run preview`.
 
 ## Geliştirme
 
@@ -57,8 +95,9 @@ npm run build
 |---|---|
 | `npm test` | Oyun kuralları, kayıt ve 20 tohumluk bot testi |
 | `npm run build && npm run test:browser` | Kurulu Chrome’da üç ekran boyutunda dokunarak oynar |
+| `npm run build && npm run test:coop` | Üç Chrome penceresini aynı odada oynatır: kod, bağlantı, kopup dönme, kapılar, bitiş |
 | `npm run balance` | Botla koşu oynatıp süre ve güç ölçer |
-| `node scripts/perf.mjs 4` | İşlemciyi 4 kat yavaşlatıp kare hızını ölçer |
+| `node scripts/perf.mjs 4` | İşlemciyi 4 kat yavaşlatıp kare hızını ölçer; `4 17 kilic 4` dört kişilik odayı dener |
 | `node scripts/full-run.mjs` | Tarayıcıda baştan zafere koşu oynatır |
 
 Adrese `?debug=1` eklenince FPS, oda atlama, lütuf verme, ölümsüzlük ve patrona gitme paneli açılır.
@@ -67,5 +106,6 @@ Adrese `?debug=1` eklenince FPS, oda atlama, lütuf verme, ölümsüzlük ve pat
 - `src/data`: silahlar, lütuflar, düşmanlar, metinler ve ayar sayıları (`tuning.ts`)
 - `src/render`, `src/audio`, `src/ui`, `src/input`: çizim, ses, ekranlar, girdi
 - `src/save`: kayıt
+- `src/net`, `server`: birlikte oyun, odalar ve sunucu
 
 Alınan tasarım kararları `KARARLAR.md`, aşamaların durumu `ILERLEME.md` dosyasında.

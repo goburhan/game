@@ -1,6 +1,7 @@
 import { TUNE } from '../data/tuning';
 import type { DmgSrc, Enemy, HitOpts, Proj, ProjKind, Zone, ZoneKind } from './types';
 import type { World } from './world';
+import { sin, cos, atan2, hypot } from './dmath';
 
 /** Lütufların kullandığı yapı taşları. `depth`, üretilen hasarın zincir derinliğidir. */
 
@@ -32,13 +33,14 @@ export function applyBurn(w: World, e: Enemy, n: number, depth: number, pow = 1)
   e.burn = Math.min(w.stats.burnCap, e.burn + n);
   e.burnT = TUNE.burn.dur * w.stats.burnDur;
   e.burnPow = Math.max(e.burnPow, pow);
+  e.burnBy = w.cur.i;
   w.emit('burn', e.x, e.y, { id: e.id, v: e.burn });
   for (const h of w.hooks.onBurn) h.fn(w, h.inst, e, depth);
 }
 
 export function applyChill(w: World, e: Enemy, n: number, depth: number): void {
   if (!e.alive || e.frozen > 0 || depth > TUNE.fx.maxDepth) return;
-  e.chillT = TUNE.chill.dur;
+  e.chillT = TUNE.chill.dur; e.chillBy = w.cur.i;
   const need = w.stats.freezeNeed;
   if (e.freezeImm > 0) { e.chill = Math.min(need - 1, e.chill + n); return; }
   e.chill = Math.min(need, e.chill + n);
@@ -65,14 +67,14 @@ export function burst(w: World, x: number, y: number, r: number, dmg: number, de
   if (depth > TUNE.fx.maxDepth) return;
   w.emit('explode', x, y, { v: r, s: look });
   w.query(x, y, r, (e) => {
-    w.hit(e, dmg, { depth, src, dir: Math.atan2(e.y - y, e.x - x), knock: 170, ...extra });
+    w.hit(e, dmg, { depth, src, dir: atan2(e.y - y, e.x - x), knock: 170, ...extra });
     each?.(e);
   });
 }
 
 export function shoot(w: World, kind: ProjKind, x: number, y: number, ang: number, speed: number, r: number, dmg: number, life: number, depth: number, dsrc: DmgSrc): Proj {
   const p = w.newProj();
-  p.kind = kind; p.x = p.px = x; p.y = p.py = y; p.ang = ang; p.vx = Math.cos(ang) * speed; p.vy = Math.sin(ang) * speed;
+  p.kind = kind; p.x = p.px = x; p.y = p.py = y; p.ang = ang; p.vx = cos(ang) * speed; p.vy = sin(ang) * speed;
   p.r = r; p.dmg = dmg; p.life = life; p.depth = depth; p.dsrc = dsrc; p.hostile = false; p.pierce = 99;
   return p;
 }
@@ -102,7 +104,7 @@ export function pull(w: World, x: number, y: number, r: number, dmg: number, dep
   if (depth > TUNE.fx.maxDepth) return;
   w.emit('pull', x, y, { v: r });
   w.query(x, y, r, (e) => {
-    const d = Math.hypot(e.x - x, e.y - y);
+    const d = hypot(e.x - x, e.y - y);
     if (!e.boss && e.mass < 50) {
       const k = Math.max(0, d - 46) * 9;
       e.kx += ((x - e.x) / (d || 1)) * k; e.ky += ((y - e.y) / (d || 1)) * k;

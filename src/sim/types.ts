@@ -40,6 +40,7 @@ export interface Player {
   combo: number; comboHitT: number; hitCount: number; atkBuffT: number; atkBuff: number;
   hurtT: number; moving: boolean; walked: number;
   slowWorldT: number;
+  /** yere düştü; bir arkadaşı kaldırana kadar bekler */ down: boolean; reviveT: number;
 }
 
 export interface Enemy {
@@ -56,12 +57,13 @@ export interface Enemy {
   flash: number; squash: number; spawnT: number; age: number; moving: boolean;
   gen: Generator<number, void, void> | null; wait: number; phase: number; eye: number; heads: number;
   atkName: string; atkT: number; lastAtk: string; say: number;
+  /** hedef aldığı, son vuran, yakan ve üşüten oyuncuların koltukları */ aim: number; aimT: number; by: number; burnBy: number; chillBy: number;
 }
 
 export interface Hazard {
   active: boolean; shape: 'circle' | 'line' | 'cone' | 'ring';
   x: number; y: number; r: number; r2: number; ang: number; arc: number; len: number; w: number;
-  t: number; windup: number; linger: number; dmg: number; struck: boolean; hit: boolean;
+  t: number; windup: number; linger: number; dmg: number; struck: boolean; /** vurduğu koltukların bit kümesi */ hit: number; who: number;
   owner: number; bound: boolean; src: string; visual: boolean; style: string;
   gap: number; gapW: number; spin: number; then: (() => void) | null;
 }
@@ -72,13 +74,13 @@ export interface Proj {
   active: boolean; kind: ProjKind; hostile: boolean;
   x: number; y: number; px: number; py: number; vx: number; vy: number; ang: number; r: number;
   dmg: number; life: number; age: number; pierce: number; hitIds: number[]; depth: number;
-  homing: number; src: string; dsrc: DmgSrc; chill: number; state: number; bounce: number; mul: number; stay: boolean;
+  homing: number; src: string; dsrc: DmgSrc; chill: number; state: number; bounce: number; mul: number; stay: boolean; /** atanın ya da hedefin koltuğu */ who: number;
 }
 
 export type ZoneKind = 'fire' | 'fireline' | 'tornado' | 'wire' | 'cut' | 'egg' | 'hole';
 export interface Zone {
   active: boolean; kind: ZoneKind; x: number; y: number; x2: number; y2: number; r: number;
-  life: number; max: number; tick: number; every: number; dmg: number; depth: number; ang: number; pow: number;
+  life: number; max: number; tick: number; every: number; dmg: number; depth: number; ang: number; pow: number; who: number;
 }
 
 export interface Bird {
@@ -163,9 +165,16 @@ export interface ShadowRecord { weapon: WeaponId; boons: SavedInst[]; god: GodId
 export interface MetaMods {
   hp: number; rerolls: number; rarity: number; regionHeal: number; revive: number; startBoon: number;
 }
+/** Odadaki bir oyuncu. hw, hh: ekranının yarı genişliği ve yüksekliği, dünya birimiyle. */
+export interface SeatConfig { name: string; weapon: WeaponId; meta: MetaMods; known: string[]; hw: number; hh: number }
 export interface RunConfig {
   seed: number; weapon: WeaponId; meta: MetaMods; cile: number; shadow: ShadowRecord | null;
   known: string[]; firstRun: boolean;
+  /** Birlikte oynanan koşu: zaman herkes için aynı akar, koltuklar buradan kurulur. */ players?: SeatConfig[];
+}
+export interface SeatSave {
+  hp: number; gauge: number; boons: SavedInst[]; fusions: SavedInst[]; charms: string[]; bargains: string[]; pity: number; rerolls: number;
+  charmTaken: boolean; revives: number; ankaRegion: number; stats: RunStats; pickLog: string[]; gone: boolean; birds: { kind: 'kus' | 'buz'; life: number; pow: number }[];
 }
 
 export interface RunSave {
@@ -173,7 +182,7 @@ export interface RunSave {
   reward: RewardKind; god: GodId | null; hp: number; gauge: number; boons: SavedInst[]; fusions: SavedInst[];
   charms: string[]; bargains: string[]; gods: GodId[]; pity: number; rerolls: number; ember: number;
   charmTaken: boolean; revives: number; ankaRegion: number; shadowDone: boolean; layout: number;
-  stats: RunStats; pickLog: string[]; begun: boolean;
+  stats: RunStats; pickLog: string[]; begun: boolean; seats?: SeatSave[];
 }
 export interface RunStats { time: number; kills: number; maxHit: number; maxCombo: number; killer: string; perfects: number; shadowBeaten: boolean; rooms: number }
 

@@ -3,6 +3,7 @@ import { burst, shoot, zone } from './effects';
 import { collide } from './rooms';
 import type { Enemy, Proj } from './types';
 import type { World } from './world';
+import { sin, cos, atan2, hypot } from './dmath';
 
 /*
  * Kam asası. Atışlar değdikleri yere yıldız bırakır; özel saldırı yıldızları
@@ -12,7 +13,7 @@ const A = TUNE.asa;
 
 /** Kombonun bir adımını mermiye çevirir: tek yıldız, çift yıldız, kuyruklu yıldız. */
 export function starShot(w: World, x: number, y: number, ang: number, idx: number, dmg: number, range: number, mul: number, depth: number, src: 'attack' | 'shadow'): void {
-  const ox = x + Math.cos(ang) * 20, oy = y + Math.sin(ang) * 20, hunt = w.charms.has('s_avci');
+  const ox = x + cos(ang) * 20, oy = y + sin(ang) * 20, hunt = w.charms.has('s_avci');
   const bolt = (a: number, d: number, plants: boolean): void => {
     const q = shoot(w, 'star', ox, oy, a, A.speed, A.r, d, range / A.speed, depth, src);
     q.mul = mul; q.pierce = 1; q.state = plants && depth === 0 ? 1 : 0;
@@ -42,14 +43,14 @@ export function starHit(w: World, q: Proj, e: Enemy): void {
   q.bounce--;
   const n = w.nearest(e.x, e.y, 260, (o) => !q.hitIds.includes(o.id));
   if (!n) return;
-  const a = Math.atan2(n.y - q.y, n.x - q.x), s = Math.hypot(q.vx, q.vy);
-  q.vx = Math.cos(a) * s; q.vy = Math.sin(a) * s; q.ang = a; q.life = Math.max(q.life, 0.5); q.pierce++;
+  const a = atan2(n.y - q.y, n.x - q.x), s = hypot(q.vx, q.vy);
+  q.vx = cos(a) * s; q.vy = sin(a) * s; q.ang = a; q.life = Math.max(q.life, 0.5); q.pierce++;
 }
 
 export function plantStar(w: World, x: number, y: number): void {
   const l = w.stars;
   // Aynı yere düşenler üst üste binmesin; büyük bir düşmanın çevresinde de şekil oluşsun.
-  if (l.some((s) => Math.hypot(s.x - x, s.y - y) < A.gap)) { const a = w.starN * 2.4; x += Math.cos(a) * A.gap * 1.25; y += Math.sin(a) * A.gap * 1.25; }
+  if (l.some((s) => hypot(s.x - x, s.y - y) < A.gap)) { const a = w.starN * 2.4; x += cos(a) * A.gap * 1.25; y += sin(a) * A.gap * 1.25; }
   w.starN++;
   const o = { x, y, t: 0 }; collide(w.arena, o, 12, false);
   if (l.length >= A.max) l.shift();
@@ -64,19 +65,19 @@ export const starFocus = (w: World): { x: number; y: number } => (w.stars.length
 /** Takımyıldızı çizer. Bir düşman aynı çizimden yalnızca bir kez yanar. */
 export function bindStars(w: World, mul: number): { x: number; y: number } {
   const l = w.stars, f = starFocus(w);
-  for (let k = 0; l.length < A.min; k++) { const a = w.player.aim + 0.5 + k * 2.094; plantStar(w, f.x + Math.cos(a) * 46, f.y + Math.sin(a) * 46); }
+  for (let k = 0; l.length < A.min; k++) { const a = w.player.aim + 0.5 + k * 2.094; plantStar(w, f.x + cos(a) * 46, f.y + sin(a) * 46); }
   const pts = l.splice(0), c = center(pts), done: number[] = [], dmg = A.line + A.perStar * pts.length;
   const burn = (e: Enemy): void => {
     if (done.includes(e.id)) return;
     done.push(e.id);
-    w.hit(e, dmg, { depth: 0, src: 'special', dir: Math.atan2(e.y - c.y, e.x - c.x), knock: 120, mul });
+    w.hit(e, dmg, { depth: 0, src: 'special', dir: atan2(e.y - c.y, e.x - c.x), knock: 120, mul });
   };
   pts.forEach((s, i) => w.later(i * A.step, 0, () => {
     const n = pts[(i + 1) % pts.length]!, dx = n.x - s.x, dy = n.y - s.y, L = dx * dx + dy * dy || 1;
     w.emit('bolt', s.x, s.y, { x2: n.x, y2: n.y, s: 'star', v: i });
     w.query((s.x + n.x) / 2, (s.y + n.y) / 2, Math.sqrt(L) / 2 + A.node, (e) => {
       const t = Math.max(0, Math.min(1, ((e.x - s.x) * dx + (e.y - s.y) * dy) / L));
-      if (Math.hypot(e.x - s.x - dx * t, e.y - s.y - dy * t) < A.width + e.r || Math.hypot(e.x - s.x, e.y - s.y) < A.node + e.r) burn(e);
+      if (hypot(e.x - s.x - dx * t, e.y - s.y - dy * t) < A.width + e.r || hypot(e.x - s.x, e.y - s.y) < A.node + e.r) burn(e);
     });
   }));
   if (pts.length >= A.max) w.later(A.max * A.step + 0.12, 0, () => burst(w, c.x, c.y, A.sevenR, A.seven, 0, 'special', 'yedigen', { depth: 0, src: 'special', heavy: true, knock: 340, mul }));
@@ -88,7 +89,7 @@ export function holeEnd(w: World, x: number, y: number): void {
   w.fx(1, () => burst(w, x, y, 120, 40, 1, 'charm', 'yedigen', { depth: 1, src: 'charm', heavy: true, knock: 240 }));
 }
 
-export const orbitAt = (w: World, k: number): { x: number; y: number } => { const a = w.orbitA + k * 2.094; return { x: w.player.x + Math.cos(a) * A.orbitR, y: w.player.y + Math.sin(a) * A.orbitR }; };
+export const orbitAt = (w: World, k: number): { x: number; y: number } => { const a = w.orbitA + k * 2.094; return { x: w.player.x + cos(a) * A.orbitR, y: w.player.y + sin(a) * A.orbitR }; };
 export function updateStars(w: World, dt: number): void {
   for (let i = w.stars.length - 1; i >= 0; i--) { const s = w.stars[i]!; s.t += dt; if (s.t > A.life) w.stars.splice(i, 1); }
   if (!w.charms.has('s_halka')) return;
@@ -96,7 +97,7 @@ export function updateStars(w: World, dt: number): void {
   const cut = w.orbitT <= 0; if (cut) w.orbitT = 0.15;
   for (let k = 0; k < 3; k++) {
     const { x, y } = orbitAt(w, k);
-    if (cut) w.query(x, y, 15, (e) => w.fx(1, () => w.hit(e, A.orbitDmg, { depth: 1, src: 'charm', dir: Math.atan2(e.y - w.player.y, e.x - w.player.x), knock: 90 })));
-    for (const q of w.projs) if (q.active && q.hostile && Math.hypot(q.x - x, q.y - y) < q.r + 18) { q.active = false; w.emit('shieldHit', q.x, q.y, { id: -2 }); }
+    if (cut) w.query(x, y, 15, (e) => w.fx(1, () => w.hit(e, A.orbitDmg, { depth: 1, src: 'charm', dir: atan2(e.y - w.player.y, e.x - w.player.x), knock: 90 })));
+    for (const q of w.projs) if (q.active && q.hostile && hypot(q.x - x, q.y - y) < q.r + 18) { q.active = false; w.emit('shieldHit', q.x, q.y, { id: -2 }); }
   }
 }

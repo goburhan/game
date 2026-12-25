@@ -70,8 +70,8 @@ async function run([W, H]) {
     await wait(900); await layout('kartlar'); await p.screenshot({ path: `shots/${name}-play-cards.png` });
     await p.locator('.card').first().tap(); await wait(900); ok('güç tadımı hemen açıldı', await p.evaluate(() => document.querySelector('.skip').classList.contains('on')));
     await battle(9000, () => p.evaluate(() => !document.querySelector('.skip').classList.contains('on'))); await wait(400); await p.screenshot({ path: `shots/${name}-play-doors.png` });
-    // kapıya yürü: yukarı, sonra üst duvar boyunca iki yana
-    await down(1, ...J); for (let i = 0; i < 60 && (await room()) < 2; i++) { const side = i < 12 ? 0 : i % 24 < 12 ? -1 : 1; await move(1, J[0] + side * 40, J[1] - (side ? 28 : 44)); await wait(180); } await lift();
+    // kapıya yürü: kapılar biraz yukarıda açılır; o hizaya çıkıp iki yana tara
+    await down(1, ...J); for (const [x, y, ms] of [[0, -44, 620], [-44, 0, 550], [44, 0, 1100], [0, -44, 130], [-44, 0, 1100], [0, 44, 260], [44, 0, 1300], [0, 44, 130], [-44, 0, 1500]]) { if ((await room()) > 1) break; await move(1, J[0] + x, J[1] + y); await wait(ms); } await lift(); await wait(400);
     ok('kapıdan 2. odaya geçildi', (await room()) === 2);
     await p.reload(); await wait(700); const cont = p.getByRole('button', { name: 'Devam et' }); ok('sekme kapanınca koşu duruyor', await cont.count()); await cont.tap(); await wait(600);
     ok('koşu 2. odadan sürüyor, güç yerinde', (await room()) === 2 && (await p.locator('.pow, .pows .pw').count()) >= 1);
@@ -81,7 +81,7 @@ async function run([W, H]) {
   await p.locator('.set', { hasText: 'Solak düzen' }).tap(); await wait(100); await p.locator('.panel >> nth=-1').getByRole('button', { name: 'Geri' }).tap(); await p.getByRole('button', { name: 'Devam' }).tap(); await wait(250);
   const left = await p.evaluate(() => [...document.querySelectorAll('.cb')].map((e) => e.getBoundingClientRect()).every((r) => r.left >= 0 && r.right < innerWidth / 2 + 40 && r.bottom <= innerHeight)); ok('solak düzen düğmeleri sola alır', left); await p.screenshot({ path: `shots/${name}-lefty.png` });
   // ölüm: kıpırdamadan dur
-  const dead = await p.waitForSelector('.end', { timeout: 75000 }).then(() => true, () => false); ok('ölünce bitiş ekranı geldi', dead);
+  const dead = await p.waitForSelector('.end', { timeout: 150000 }).then(() => true, () => false); ok('ölünce bitiş ekranı geldi', dead);
   if (dead) { await wait(400); await layout('bitiş'); await p.screenshot({ path: `shots/${name}-play-end.png` }); await p.getByRole('button', { name: 'Tekrar' }).tap(); await wait(500); ok('tek dokunuşla yeni koşu', (await on('.ctl')) && (await room()) === 1);
     await p.locator('.pausebtn').tap(); await p.getByRole('button', { name: 'Koşuyu bırak' }).tap(); await p.getByRole('button', { name: 'Emin misin?' }).tap(); await wait(300); await p.getByRole('button', { name: 'Kampa dön' }).tap(); await wait(400); await layout('kamp'); await p.getByRole('button', { name: 'Fidan', exact: true }).tap(); await wait(250); await layout('fidan');
     const before = await p.locator('.node').count(); await p.locator('.node').first().tap(); await wait(200); ok('fidandan düğüm alınabiliyor', before === 8 && (await p.evaluate(() => Object.keys(JSON.parse(localStorage.getItem('kut.meta')).nodes).length)) === 1);

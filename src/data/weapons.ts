@@ -31,9 +31,9 @@ export const WEAPONS: Record<WeaponId, WeaponDef> = {
     moveMul: 0.5, special: { name: 'Yer Sarsıntısı', cd: 2.2, dmg: 30, r: 100, wind: 0 },
   },
   asa: {
-    id: 'asa', name: 'Kam asası', epithet: 'Yedigen', desc: 'Uzaktan yıldız atar, özel saldırı onları bağlar. Darbeyi %25 ağır alırsın.', ranged: true, frail: 1.25,
-    combo: [s(11, 0.06, 0.05, 0.13, 350, 0, 0, 70, false, 'shot'), s(7, 0.06, 0.05, 0.14, 350, 0, 0, 70, false, 'shot'), s(21, 0.13, 0.06, 0.25, 330, 0, -9, 260, true, 'shot')],
-    moveMul: 0.6, special: { name: 'Takımyıldız', cd: 2.6, dmg: 0, r: 340, wind: 0.1 },
+    id: 'asa', name: 'Kam asası', epithet: 'Yedigen', desc: 'Uzaktan yıldız atar, özel saldırı onları bağlar. Darbeyi %40 ağır alırsın.', ranged: true, frail: 1.4,
+    combo: [s(9, 0.06, 0.05, 0.15, 310, 0, 0, 70, false, 'shot'), s(6, 0.06, 0.05, 0.16, 310, 0, 0, 70, false, 'shot'), s(16, 0.13, 0.06, 0.28, 300, 0, -9, 260, true, 'shot')],
+    moveMul: 0.5, special: { name: 'Takımyıldız', cd: 2.6, dmg: 0, r: 340, wind: 0.1 },
   },
 };
 export const WEAPON_IDS = Object.keys(WEAPONS) as WeaponId[];

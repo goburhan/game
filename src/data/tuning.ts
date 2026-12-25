@@ -25,6 +25,15 @@ export const TUNE = {
   ult: { dmg: 70, r: 270, perRoom: 0.52, perBoss: 1.5 },
   suret: { need: 5, dur: 8, scale: 1.28 },
   fx: { perStep: 60, maxDepth: 2 },
+  /** Oda boyları tablodakinin kaç katı; engeller de alana göre çoğalır. */
+  room: { size: 1.9, boss: 1.4, spring: 1.25 },
+  /** Savaş dışında yürüyüş çarpanı: geniş odalarda yol sıkmasın. */ rush: 1.4,
+  /** Hedefinden uzak düşen düşman bu mesafeden sonra koşar. */ chase: { from: 330, per: 260, max: 2.4 },
+  /** Birlikte oyun: her ek oyuncu için artışlar. */
+  coop: {
+    max: 4, count: 0.7, hp: 0.55, dmg: 0.2, boss: 1.2, alive: 11, attackers: 2, elites: 1, adds: 2,
+    reviveR: 84, reviveT: 2.4, reviveHp: 0.4, clearHp: 0.3, offerTime: 30, doorTime: 5, doorR: 62,
+  },
   scale: { hp: 0.16, dmg: 0.045 },
   count: { from: 22, to: 64 },
   wave: { min: 3, alive: 34, next: 0.8, patience: 7, gap: 0.7 },
@@ -47,7 +56,7 @@ export const TUNE = {
   asa: {
     speed: 660, r: 12, cometSpeed: 480, cometR: 16, boom: 60, side: 5,
     max: 7, min: 3, life: 8, gap: 44, step: 0.045,
-    line: 16, perStar: 2, width: 18, node: 42, seven: 40, sevenR: 140,
+    line: 14, perStar: 2, width: 18, node: 42, seven: 34, sevenR: 140,
     orbitR: 74, orbitDmg: 8,
   },
   /** Patron canı = tablo canı × bu. 50–90 sn'lik savaş hedefini tutturur. */

@@ -1,17 +1,17 @@
 import { ENEMIES } from '../data/enemies';
 import { WEAPONS } from '../data/weapons';
-import { hurtPlayer } from './combat';
 import { faceTo, go } from './enemies';
 import { collide, edgeDist, freeSpot } from './rooms';
 import type { Enemy, EnemyKind, WeaponId } from './types';
 import type { World } from './world';
+import { sin, cos, atan2, exp, hypot } from './dmath';
 
 /*
  * Patronlar üreteç (generator) betikleriyle yönetilir: `yield s`, s saniye bekler.
  * Süreler patronun kendi zamanında işler; üşüme ve yavaşlatma bunu uzatır.
  */
 type Script = Generator<number, void, void>;
-const hyp = Math.hypot;
+const hyp = hypot;
 
 export function stepBoss(w: World, e: Enemy, dt: number): void {
   if (w.phase !== 'fight') return;
@@ -33,7 +33,7 @@ function restTime(w: World, e: Enemy): number {
   switch (e.kind) {
     case 'tepegoz': return e.phase === 2 ? 0.6 : 0.95;
     case 'yelbegen': return 0.95 - (7 - e.heads) * 0.09;
-    case 'erlik': return (e.phase === 2 ? 0.55 : 0.8) * (w.bargains.has('zaman') ? 0.8 : 1);
+    case 'erlik': return (e.phase === 2 ? 0.55 : 0.8) * (w.pact('zaman') ? 0.8 : 1);
     default: return 0.75;
   }
 }
@@ -45,7 +45,7 @@ function enterPhase2(w: World, e: Enemy): void {
 }
 function* phase2(w: World, e: Enemy): Script {
   e.state = 'roar'; e.atkT = 0;
-  if (e.kind === 'erlik' && w.bargains.has('kalp')) { e.hp = Math.min(e.maxHp, e.hp + e.maxHp * 0.15); w.say('Kalbin için teşekkürler. Güçlü çıktı.'); }
+  if (e.kind === 'erlik' && w.pact('kalp')) { e.hp = Math.min(e.maxHp, e.hp + e.maxHp * 0.15); w.say('Kalbin için teşekkürler. Güçlü çıktı.'); }
   if (e.kind === 'tepegoz') w.edgeTo = 120;
   yield 1.2;
 }
@@ -53,16 +53,16 @@ function* phase2(w: World, e: Enemy): Script {
 function move(w: World, e: Enemy, dt: number): void {
   const p = w.player, d = hyp(p.x - e.x, p.y - e.y);
   if (e.state === 'charge') {
-    e.x += Math.cos(e.ang) * e.n * dt; e.y += Math.sin(e.ang) * e.n * dt; e.moving = true;
-    if (hyp(p.x - e.x, p.y - e.y) < e.r + p.r) hurtPlayer(w, e.dmg * 1.1, e.kind, e.ang);
+    e.x += cos(e.ang) * e.n * dt; e.y += sin(e.ang) * e.n * dt; e.moving = true;
+    w.bump(e.x, e.y, e.r, e.dmg * 1.1, e.kind, e.ang);
     if (edgeDist(w.arena, e.x, e.y) < e.r + 3) { e.state = 'crash'; }
     return;
   }
   if (e.state !== 'move') return;
-  faceTo(e, p.x, p.y, 1 - Math.exp(-dt * 7));
+  faceTo(e, p.x, p.y, 1 - exp(-dt * 7));
   const near = e.kind === 'yelbegen' ? 190 : e.kind === 'tepegoz' ? 100 : e.kind === 'erlik' ? 150 : shadeWeapon(w, e) === 'asa' ? 200 : 90;
   if (d > near) go(w, e, p.x, p.y, e.speed * (e.phase === 2 ? 1.2 : 1), dt);
-  else if (e.kind !== 'tepegoz' && e.kind !== 'yelbegen') { const s = Math.sin(e.age * 0.7) > 0 ? 1 : -1; go(w, e, e.x - (p.y - e.y) * s, e.y + (p.x - e.x) * s, e.speed * 0.6, dt); }
+  else if (e.kind !== 'tepegoz' && e.kind !== 'yelbegen') { const s = sin(e.age * 0.7) > 0 ? 1 : -1; go(w, e, e.x - (p.y - e.y) * s, e.y + (p.x - e.x) * s, e.speed * 0.6, dt); }
 }
 
 function pickAttack(w: World, e: Enemy): Script {
@@ -82,7 +82,7 @@ function pickAttack(w: World, e: Enemy): Script {
   return a[2](w, e);
 }
 
-const aim = (w: World, e: Enemy): number => Math.atan2(w.player.y - e.y, w.player.x - e.x);
+const aim = (w: World, e: Enemy): number => atan2(w.player.y - e.y, w.player.x - e.x);
 const tele = (w: World, e: Enemy): void => w.emit('telegraph', e.x, e.y, { s: e.kind, id: e.id });
 
 // ───────── Tepegöz
@@ -176,7 +176,7 @@ function* ySpit(w: World, e: Enemy): Script {
   e.state = 'roar'; tele(w, e);
   for (let i = 0; i < 9; i++) {
     const a = w.crng.range(0, 6.28), r = i % 3 === 0 ? 10 : w.crng.range(60, 230);
-    const x = w.player.x + Math.cos(a) * r, y = w.player.y + Math.sin(a) * r;
+    const x = w.player.x + cos(a) * r, y = w.player.y + sin(a) * r;
     if (edgeDist(w.arena, x, y) < 0) continue;
     w.emit('lob', e.x, e.y, { x2: x, y2: y, v: 0.95, s: 'fire' });
     w.hazard(null, { shape: 'circle', x, y, r: 52, windup: 0.95, linger: 0.5, dmg: e.dmg * 0.9, src: e.kind, style: 'fire' });
@@ -193,9 +193,9 @@ function* yStorm(w: World, e: Enemy): Script {
 // ───────── Erlik Han
 function* erlikWrap(w: World, e: Enemy, a: (w: World, e: Enemy) => Script): Script {
   e.say++;
-  if (w.bargains.has('goz') && e.say % 4 === 2 && w.dark <= 0) { w.dark = 5; w.emit('dark', e.x, e.y); }
-  if (w.bargains.has('golge') && e.say === 5) { const t = w.spawnEnemy('ikiz', e.x + 60, e.y, 0.8); t.maxHp = t.hp = 420; w.say('Gölgen. Artık benimle geziyor.'); }
-  if (w.bargains.has('adim') && a !== eSummon) {
+  if (w.pact('goz') && e.say % 4 === 2 && w.dark <= 0) { w.dark = 5; w.emit('dark', e.x, e.y); }
+  if (w.pact('golge') && e.say === 5) { const t = w.spawnEnemy('ikiz', e.x + 60, e.y, 0.8); t.maxHp = t.hp = 420; w.say('Gölgen. Artık benimle geziyor.'); }
+  if (w.pact('adim') && a !== eSummon) {
     w.emit('teleport', e.x, e.y, { x2: e.x, y2: e.y, s: 'erlik' });
     const s = freeSpot(w.arena, w.crng, w.player.x, w.player.y, 120, 210);
     e.state = 'blink'; yield 0.18; e.x = e.px = s.x; e.y = e.py = s.y;
@@ -210,7 +210,7 @@ function* eScythe(w: World, e: Enemy): Script {
     const last = i === n - 1;
     w.hazard(e, { shape: 'cone', x: e.x, y: e.y, r: last ? 225 : 178, ang: e.ang, arc: last ? 3.9 : 2.5, windup: last ? 0.75 : 0.58, dmg: e.dmg * (last ? 1.2 : 0.95) });
     yield last ? 0.78 : 0.6;
-    if (!last) { const d = Math.max(0, hyp(w.player.x - e.x, w.player.y - e.y) - 90); const s = Math.min(d, 130); for (let k = 0; k < 5; k++) { e.x += Math.cos(e.face) * s * 0.2; e.y += Math.sin(e.face) * s * 0.2; collide(w.arena, e, e.r, true); yield 0.016; } }
+    if (!last) { const d = Math.max(0, hyp(w.player.x - e.x, w.player.y - e.y) - 90); const s = Math.min(d, 130); for (let k = 0; k < 5; k++) { e.x += cos(e.face) * s * 0.2; e.y += sin(e.face) * s * 0.2; collide(w.arena, e, e.r, true); yield 0.016; } }
     else if (e.phase === 2) for (let k = -2; k <= 2; k++) w.enemyShot(e, 'spit', e.ang + k * 0.3, 210, 13, e.dmg * 0.7);
   }
   yield 0.35;
@@ -246,7 +246,7 @@ function* eSun(w: World, e: Enemy): Script {
   e.state = 'cast'; tele(w, e);
   for (let i = 0; i < 11; i++) {
     const a = w.crng.range(0, 6.28), r = i % 3 === 0 ? 0 : w.crng.range(70, 240);
-    const x = w.player.x + w.player.vx * 0.3 + Math.cos(a) * r, y = w.player.y + w.player.vy * 0.3 + Math.sin(a) * r;
+    const x = w.player.x + w.player.vx * 0.3 + cos(a) * r, y = w.player.y + w.player.vy * 0.3 + sin(a) * r;
     if (edgeDist(w.arena, x, y) < 0) continue;
     w.emit('lob', x, y - 40, { x2: x, y2: y, v: 0.8, s: 'sun' });
     w.hazard(null, { shape: 'circle', x, y, r: 56, windup: 0.8, dmg: e.dmg, src: e.kind, style: 'sun' });
@@ -264,7 +264,7 @@ function* eSpiral(w: World, e: Enemy): Script {
 }
 
 // ───────── Gölgen (ve Erlik’in çağırdığı ikiz)
-const shadeWeapon = (w: World, e: Enemy): WeaponId => (e.kind === 'golge' ? w.cfg.shadow?.weapon ?? 'kilic' : w.cfg.weapon);
+const shadeWeapon = (w: World, e: Enemy): WeaponId => (e.kind === 'golge' ? w.cfg.shadow?.weapon ?? 'kilic' : w.weapon);
 /** Asalı gölge: dibine girilirse geri açılır, senin kombonu uzaktan atar. */
 function* gStars(w: World, e: Enemy): Script {
   if (hyp(w.player.x - e.x, w.player.y - e.y) < 130) yield* gDash(w, e, -150);
@@ -281,8 +281,8 @@ function* gStars(w: World, e: Enemy): Script {
 function* gConstellation(w: World, e: Enemy): Script {
   const p = w.player, x = p.x + p.vx * 0.2, y = p.y + p.vy * 0.2, a0 = w.crng.range(0, 6.28), R = 150;
   e.state = 'cast'; e.atkT = 0; e.dur = 0.95; e.face = aim(w, e); tele(w, e);
-  const at = (k: number): [number, number] => [x + Math.cos(a0 + k * 1.2566) * R, y + Math.sin(a0 + k * 1.2566) * R];
-  for (let k = 0; k < 5; k++) { const [x1, y1] = at(k), [x2, y2] = at(k + 2); w.hazard(e, { shape: 'line', x: x1, y: y1, len: hyp(x2 - x1, y2 - y1), w: 20, ang: Math.atan2(y2 - y1, x2 - x1), windup: 0.95, dmg: e.dmg * 1.1 }); }
+  const at = (k: number): [number, number] => [x + cos(a0 + k * 1.2566) * R, y + sin(a0 + k * 1.2566) * R];
+  for (let k = 0; k < 5; k++) { const [x1, y1] = at(k), [x2, y2] = at(k + 2); w.hazard(e, { shape: 'line', x: x1, y: y1, len: hyp(x2 - x1, y2 - y1), w: 20, ang: atan2(y2 - y1, x2 - x1), windup: 0.95, dmg: e.dmg * 1.1 }); }
   w.hazard(e, { shape: 'circle', x, y, r: 42, windup: 0.95, dmg: e.dmg * 1.1 });
   yield 1.4;
 }
@@ -298,7 +298,7 @@ function* gCombo(w: World, e: Enemy): Script {
     w.hazard(e, { shape: 'cone', x: e.x, y: e.y, r: last ? 125 : 98, ang: e.ang, arc: last ? 3 : 2.1, windup: t, dmg: e.dmg * (last ? 1.2 : 0.8) });
     yield t + 0.03;
     const d = hyp(w.player.x - e.x, w.player.y - e.y), s = Math.min(46, Math.max(0, d - 56));
-    e.kx = 0; e.x += Math.cos(e.face) * s * 0.6; e.y += Math.sin(e.face) * s * 0.6; collide(w.arena, e, e.r, true);
+    e.kx = 0; e.x += cos(e.face) * s * 0.6; e.y += sin(e.face) * s * 0.6; collide(w.arena, e, e.r, true);
   }
   yield 0.5;
 }
@@ -308,7 +308,7 @@ function* gDash(w: World, e: Enemy, stop: number): Script {
   // stop eksiyse o kadar geri açılır
   const a = aim(w, e) + (stop < 0 ? Math.PI : 0) + w.crng.range(-0.3, 0.3), s = stop < 0 ? -stop : Math.min(150, d - stop);
   e.state = 'dash'; e.face = a; w.emit('dash', e.x, e.y, { dir: a, id: e.id });
-  for (let i = 0; i < 9; i++) { e.x += (Math.cos(a) * s) / 9; e.y += (Math.sin(a) * s) / 9; collide(w.arena, e, e.r, true); yield 0.018; }
+  for (let i = 0; i < 9; i++) { e.x += (cos(a) * s) / 9; e.y += (sin(a) * s) / 9; collide(w.arena, e, e.r, true); yield 0.018; }
 }
 function* gSpecial(w: World, e: Enemy): Script {
   const wp = shadeWeapon(w, e);
@@ -332,7 +332,7 @@ function* gGod(w: World, e: Enemy): Script {
   const p = w.player;
   switch (g) {
     case 'ulgen': for (let i = 0; i < 5; i++) { w.hazard(null, { shape: 'circle', x: p.x + p.vx * 0.25, y: p.y + p.vy * 0.25, r: 46, windup: 0.6, dmg: e.dmg, src: e.kind, style: 'bolt' }); yield 0.3; } break;
-    case 'od': for (let i = 0; i < 6; i++) { const a = i * 1.05, r = i === 0 ? 0 : 95; w.hazard(null, { shape: 'circle', x: p.x + Math.cos(a) * r, y: p.y + Math.sin(a) * r, r: 48, windup: 0.8, linger: 1.6, dmg: e.dmg * 0.7, src: e.kind, style: 'fire' }); yield 0.06; } yield 0.9; break;
+    case 'od': for (let i = 0; i < 6; i++) { const a = i * 1.05, r = i === 0 ? 0 : 95; w.hazard(null, { shape: 'circle', x: p.x + cos(a) * r, y: p.y + sin(a) * r, r: 48, windup: 0.8, linger: 1.6, dmg: e.dmg * 0.7, src: e.kind, style: 'fire' }); yield 0.06; } yield 0.9; break;
     case 'ayaz': for (let k = 0; k < 2; k++) { w.hazard(e, { shape: 'circle', x: e.x, y: e.y, r: 40, windup: 0.5, dmg: e.dmg * 0.6, then: () => { for (let i = 0; i < 10; i++) w.enemyShot(e, 'spit', k * 0.3 + (i / 10) * 6.283, 190, 10, e.dmg * 0.8); } }); yield 0.6; } break;
     case 'yel': for (let i = 0; i < 3; i++) { const a = aim(w, e); e.face = a; w.hazard(e, { shape: 'line', x: e.x, y: e.y, len: 460, w: 52, ang: a, windup: 0.5, linger: 0.1, dmg: e.dmg }); yield 0.42; } break;
     case 'umay': w.hazard(e, { shape: 'circle', x: e.x, y: e.y, r: 44, windup: 0.5, dmg: e.dmg * 0.6 }); yield 0.5; for (let i = 0; i < 6; i++) { const q = w.enemyShot(e, 'spit', e.face + (i - 2.5) * 0.5, 150, 10, e.dmg * 0.7); q.homing = 1.5; q.life = 4; } break;

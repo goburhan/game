@@ -2,22 +2,36 @@ import { ENEMIES } from '../data/enemies';
 import { GOD_IDS } from '../data/gods';
 import { REGIONS, type LayoutDef } from '../data/regions';
 import { TUNE } from '../data/tuning';
-import type { Rng } from './rng';
+import { Rng } from './rng';
 import type { Arena, Door, EnemyKind, GodId, RewardKind } from './types';
+import { cos, hypot, sin } from './dmath';
 
-export function buildArena(def: LayoutDef, region: number, layout: number): Arena {
-  const poly = def.poly;
+/** Ek engeller: oda büyüdükçe orta boş kalmasın. Yerleri düzene bağlıdır, her seferinde aynı çıkar. */
+function scatter(def: LayoutDef, region: number, layout: number, size: number, arena: Arena): void {
+  const rng = new Rng(7919 + region * 131 + layout * 17), want = Math.round((size * size - 1) * 2.6), used = [...arena.pillars, ...arena.pits, ...arena.vents];
+  const bag: ('pillars' | 'pits' | 'vents')[] = ['pillars', 'pillars', 'pillars']; if (def.pits.length) bag.push('pits', 'pits'); if (def.vents.length) bag.push('vents', 'vents');
+  for (let k = 0, n = 0; k < 240 && n < want; k++) {
+    const x = rng.range(-arena.w / 2, arena.w / 2), y = rng.range(-arena.h / 2, arena.h / 2), kind = bag[n % bag.length]!, r = kind === 'pillars' ? rng.range(30, 44) : rng.range(50, 68);
+    if (edgeDist(arena, x, y) < r + 90 || (Math.abs(x) < 170 && y > arena.h / 2 - 330) || used.some((o) => hypot(o.x - x, o.y - y) < o.r + r + 150)) continue;
+    const o = { x, y, r }; arena[kind].push(o); used.push(o); n++;
+  }
+}
+
+export function buildArena(def: LayoutDef, region: number, layout: number, size = 1): Arena {
+  const poly = def.poly.map(([x, y]): [number, number] => [x * size, y * size]);
   const edges: Arena['edges'] = [];
   let w = 0, h = 0;
   for (let i = 0; i < poly.length; i++) {
     const a = poly[i]!, b = poly[(i + 1) % poly.length]!;
-    const dx = b[0] - a[0], dy = b[1] - a[1], l = Math.hypot(dx, dy) || 1;
+    const dx = b[0] - a[0], dy = b[1] - a[1], l = hypot(dx, dy) || 1;
     // köşeler saat yönünde; içe bakan dik
     edges.push({ x: a[0], y: a[1], nx: -dy / l, ny: dx / l });
     w = Math.max(w, Math.abs(a[0]) * 2); h = Math.max(h, Math.abs(a[1]) * 2);
   }
-  const c = (l: [number, number, number][]) => l.map(([x, y, r]) => ({ x, y, r }));
-  return { w, h, poly, edges, pillars: c(def.pillars), pits: c(def.pits), vents: c(def.vents), region, layout };
+  const c = (l: [number, number, number][]) => l.map(([x, y, r]) => ({ x: x * size, y: y * size, r }));
+  const arena: Arena = { w, h, poly, edges, pillars: c(def.pillars), pits: c(def.pits), vents: c(def.vents), region, layout };
+  if (size > 1 && layout < 90) scatter(def, region, layout, size, arena);
+  return arena;
 }
 
 export function edgeDist(a: Arena, x: number, y: number): number {
@@ -30,11 +44,11 @@ export function edgeDist(a: Arena, x: number, y: number): number {
 export function collide(a: Arena, o: { x: number; y: number }, r: number, pits: boolean): boolean {
   let hit = false;
   for (const c of a.pillars) {
-    const dx = o.x - c.x, dy = o.y - c.y, d = Math.hypot(dx, dy), m = c.r + r;
+    const dx = o.x - c.x, dy = o.y - c.y, d = hypot(dx, dy), m = c.r + r;
     if (d < m) { const k = d || 1; o.x = c.x + ((dx || 1) / k) * m; o.y = c.y + (dy / k) * m; hit = true; }
   }
   if (pits) for (const c of a.pits) {
-    const dx = o.x - c.x, dy = o.y - c.y, d = Math.hypot(dx, dy), m = c.r + r * 0.4;
+    const dx = o.x - c.x, dy = o.y - c.y, d = hypot(dx, dy), m = c.r + r * 0.4;
     if (d < m) { const k = d || 1; o.x = c.x + ((dx || 1) / k) * m; o.y = c.y + (dy / k) * m; }
   }
   for (let k = 0; k < 2; k++) for (const e of a.edges) {
@@ -44,14 +58,14 @@ export function collide(a: Arena, o: { x: number; y: number }, r: number, pits: 
   return hit;
 }
 
-export const inPit = (a: Arena, x: number, y: number): boolean => a.pits.some((c) => Math.hypot(x - c.x, y - c.y) < c.r);
+export const inPit = (a: Arena, x: number, y: number): boolean => a.pits.some((c) => hypot(x - c.x, y - c.y) < c.r);
 
 export function freeSpot(a: Arena, rng: Rng, px: number, py: number, minD: number, maxD = 460): { x: number; y: number } {
   let best = { x: 0, y: 0 }, bestScore = -Infinity;
-  for (let i = 0; i < 24; i++) {
-    const x = rng.range(-a.w / 2, a.w / 2), y = rng.range(-a.h / 2, a.h / 2);
-    if (edgeDist(a, x, y) < 40 || a.pits.some((c) => Math.hypot(x - c.x, y - c.y) < c.r + 24) || a.pillars.some((c) => Math.hypot(x - c.x, y - c.y) < c.r + 28)) continue;
-    const d = Math.hypot(x - px, y - py);
+  for (let i = 0; i < 30; i++) {
+    const t = rng.range(0, 6.2832), q = rng.range(minD, maxD), far = i > 21, x = far ? rng.range(-a.w / 2, a.w / 2) : px + cos(t) * q, y = far ? rng.range(-a.h / 2, a.h / 2) : py + sin(t) * q;
+    if (edgeDist(a, x, y) < 40 || a.pits.some((c) => hypot(x - c.x, y - c.y) < c.r + 24) || a.pillars.some((c) => hypot(x - c.x, y - c.y) < c.r + 28)) continue;
+    const d = hypot(x - px, y - py);
     if (d >= minD && d <= maxD) return { x, y };
     const s = -Math.abs(d - (minD + maxD) / 2);
     if (s > bestScore) { bestScore = s; best = { x, y }; }
@@ -62,8 +76,8 @@ export function freeSpot(a: Arena, rng: Rng, px: number, py: number, minD: numbe
 export const regionOf = (n: number): number => Math.floor((n - 1) / 6);
 export const indexOf = (n: number): number => (n - 1) % 6;
 
-export function enemyCount(n: number): number {
-  return Math.round(TUNE.count.from + ((TUNE.count.to - TUNE.count.from) * (n - 1)) / 16);
+export function enemyCount(n: number, crew = 1): number {
+  return Math.round((TUNE.count.from + ((TUNE.count.to - TUNE.count.from) * (n - 1)) / 16) * (1 + TUNE.coop.count * (crew - 1)));
 }
 
 /** Odanın dalgaları. Her dalga düşman türü listesidir. */
@@ -72,10 +86,10 @@ const CAP: Partial<Record<EnemyKind, number>> = { davulcu: 1, yarik: 2, balbal: 
 const FODDER: EnemyKind[] = ['kormos', 'cor', 'hortlak', 'kuzgun'];
 export const attackerCap = (n: number): number => Math.min(TUNE.attackers.max, TUNE.attackers.from + Math.floor((n - 1) / TUNE.attackers.every));
 
-export function buildWaves(rng: Rng, n: number): EnemyKind[][] {
+export function buildWaves(rng: Rng, n: number, crew = 1): EnemyKind[][] {
   const reg = REGIONS[regionOf(n)]!, idx = indexOf(n);
   const pool = reg.rooms[idx]!;
-  const total = enemyCount(n);
+  const total = enemyCount(n, crew);
   const waves = TUNE.wave.min + regionOf(n);
   const out: EnemyKind[][] = [];
   let used = 0;
@@ -86,7 +100,7 @@ export function buildWaves(rng: Rng, n: number): EnemyKind[][] {
     // tanıtılan tür ilk dalgada tek başına ya da çift gelir
     if (k === 0) { const f = pool[0]!, c = ENEMIES[f].pack ?? 1; for (let j = 0; j < c; j++) wave.push(f); left -= c; }
     while (left > 0) {
-      const ok = pool.filter((x) => wave.filter((y) => y === x).length < (CAP[x] ?? 99) && (ENEMIES[x].pack ?? 1) <= left + 1);
+      const ok = pool.filter((x) => wave.filter((y) => y === x).length < Math.ceil((CAP[x] ?? 99) * (1 + 0.5 * (crew - 1))) && (ENEMIES[x].pack ?? 1) <= left + 1);
       const kind = ok.length ? rng.weighted(ok, (x) => (FODDER.includes(x) ? 1.6 : 1)) : 'kormos', c = ENEMIES[kind].pack ?? 1;
       for (let j = 0; j < c; j++) wave.push(kind);
       left -= c;
@@ -133,7 +147,19 @@ export function rollDoors(rng: Rng, nextRoom: number, c: DoorCtx): { reward: Rew
   return rng.shuffle(doors);
 }
 
-export function placeDoors(a: Arena, list: { reward: RewardKind; god: GodId | null }[], to: Door['to']): Door[] {
+/**
+ * Kapılar oyuncuların biraz yukarısında yerden yükselir; geniş odada duvara kadar yürünmez.
+ * Uygun yer çıkmazsa ya da yer verilmezse üst duvara dizilirler.
+ */
+export function placeDoors(a: Arena, list: { reward: RewardKind; god: GodId | null }[], to: Door['to'], at?: { x: number; y: number }[]): Door[] {
+  if (at?.length) {
+    const mx = at.reduce((s, p) => s + p.x, 0) / at.length, my = at.reduce((s, p) => s + p.y, 0) / at.length, gap = 150;
+    const fits = (x: number, y: number): boolean => edgeDist(a, x, y) > 70 && !a.pillars.some((c) => hypot(x - c.x, y - c.y) < c.r + 74) && !a.pits.some((c) => hypot(x - c.x, y - c.y) < c.r + 70) && !at.some((p) => hypot(x - p.x, y - p.y) < 110);
+    for (const dy of [-230, -290, -180, -360, -440, 200, 260, 330, -540]) for (const dx of [0, -60, 60, -120, 120, -190, 190, -270, 270, -360, 360]) {
+      const l = list.map((d, i) => ({ x: mx + dx + (i - (list.length - 1) / 2) * gap, y: my + dy, reward: d.reward, god: d.god, to }));
+      if (l.every((d) => fits(d.x, d.y))) return l;
+    }
+  }
   const topY = -a.h / 2 + 30;
   const half = Math.max(...a.poly.filter((p) => p[1] < -a.h / 2 + 1).map((p) => p[0]));
   const span = Math.min(150, (half * 2 - 40) / Math.max(1, list.length - 1 || 1));

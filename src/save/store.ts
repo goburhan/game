@@ -7,12 +7,13 @@ export interface Settings { music: number; sfx: number; vibrate: boolean; shake:
 export interface LastRun { killer: string; god: string; bargains: string[]; room: number; won: boolean; shadowBeaten: boolean; weapon: WeaponId; fusions: string[] }
 export interface Meta {
   v: number; ember: number; nodes: Record<string, number>; weapon: WeaponId; known: string[]; foes: string[]; shadow: ShadowRecord | null;
+  /** Birlikte oyunda görünen ad. */ name: string;
   runs: number; wins: number; deaths: number; cileMax: number; cile: number; heard: string[]; last: LastRun | null; intro: boolean; taught: string[]; settings: Settings; bestTime: number;
 }
 export interface Store { getItem(k: string): string | null; setItem(k: string, v: string): void; removeItem(k: string): void }
 
 export const defaultSettings = (calm = false): Settings => ({ music: 0.7, sfx: 0.8, vibrate: true, shake: calm ? 0 : 0.8, numbers: true, calm, btn: 1, lefty: false });
-export const defaultMeta = (calm = false): Meta => ({ v: SAVE_VERSION, ember: 0, nodes: {}, weapon: 'kilic', known: [], foes: [], shadow: null, runs: 0, wins: 0, deaths: 0, cileMax: 0, cile: 0, heard: [], last: null, intro: false, taught: [], settings: defaultSettings(calm), bestTime: 0 });
+export const defaultMeta = (calm = false): Meta => ({ v: SAVE_VERSION, ember: 0, nodes: {}, weapon: 'kilic', name: '', known: [], foes: [], shadow: null, runs: 0, wins: 0, deaths: 0, cileMax: 0, cile: 0, heard: [], last: null, intro: false, taught: [], settings: defaultSettings(calm), bestTime: 0 });
 
 const isObj = (x: unknown): x is Record<string, unknown> => typeof x === 'object' && x !== null && !Array.isArray(x);
 /** Bilinen alanları türüne bakarak alır; bozuk alan varsayılana döner. */
@@ -41,6 +42,7 @@ export class Saves {
     const m = merge(d, raw);
     if (!WEAPON_IDS.includes(m.weapon)) m.weapon = 'kilic';
     if (m.shadow && (!Array.isArray(m.shadow.boons) || typeof m.shadow.region !== 'number' || !WEAPON_IDS.includes(m.shadow.weapon))) m.shadow = null;
+    m.name = m.name.slice(0, 12);
     m.cileMax = Math.max(0, Math.min(5, Math.floor(m.cileMax))); m.cile = Math.max(0, Math.min(m.cileMax, Math.floor(m.cile))); m.ember = Math.max(0, m.ember);
     return m;
   }

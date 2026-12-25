@@ -1,6 +1,6 @@
 import type { Enemy } from './types';
 
-const CELL = 96, N = 18, HALF = (N * CELL) / 2;
+const CELL = 96, N = 26, HALF = (N * CELL) / 2;
 /** Düşmanlar için basit uzamsal ızgara; her adımda yeniden kurulur. */
 export class Grid {
   private cells: Enemy[][] = Array.from({ length: N * N }, () => []);

@@ -8,6 +8,8 @@ import type { PowerDef, Rarity } from '../sim/types';
 
 export function el<K extends keyof HTMLElementTagNameMap>(tag: K, cls = '', html = ''): HTMLElementTagNameMap[K] { const e = document.createElement(tag); if (cls) e.className = cls; if (html) e.innerHTML = html; return e; }
 export function btn(cls: string, html: string, on: () => void): HTMLButtonElement { const b = el('button', cls, html); b.type = 'button'; b.addEventListener('click', on); return b; }
+/** Başkasından gelen yazı sayfaya konmadan önce zararsızlaştırılır. */
+export const esc = (s: string): string => s.replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
 export const upper = (s: string): string => s.toLocaleUpperCase('tr');
 export const clock = (s: number): string => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}`;
 

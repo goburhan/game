@@ -1,6 +1,7 @@
 import { applyBurn, applyChill, burst, chain, feathers, freeze, iceSpears, meteor, pull, shockHit, strike, windSlash, zone } from '../sim/effects';
 import type { BoonDef, Enemy, HitCtx } from '../sim/types';
 import type { World } from '../sim/world';
+import { sin, cos, atan2 } from '../sim/dmath';
 
 /*
  * i.m = nadirlik × seviye çarpanı. Seviye 3 (i.level > 2) davranışı ikiye katlar.
@@ -111,7 +112,7 @@ export const BOONS: BoonDef[] = [
       onSpecial(w, i, c) {
         const r = 84 * Math.min(1.5, Math.sqrt(i.m));
         zone(w, 'fire', c.x, c.y, r, 3, 10 * i.m, 0.5, 1, i.m);
-        if (L3(i.level)) zone(w, 'fire', c.x + Math.cos(c.ang) * r * 1.8, c.y + Math.sin(c.ang) * r * 1.8, r, 3, 10 * i.m, 0.5, 1, i.m);
+        if (L3(i.level)) zone(w, 'fire', c.x + cos(c.ang) * r * 1.8, c.y + sin(c.ang) * r * 1.8, r, 3, 10 * i.m, 0.5, 1, i.m);
       },
     },
   },
@@ -122,7 +123,7 @@ export const BOONS: BoonDef[] = [
       onDashEnd(w, i, c) {
         const n = L3(i.level) ? [-24, 24] : [0];
         for (const o of n) {
-          const ox = -Math.sin(c.ang) * o, oy = Math.cos(c.ang) * o;
+          const ox = -sin(c.ang) * o, oy = cos(c.ang) * o;
           zone(w, 'fireline', c.x0 + ox, c.y0 + oy, 27, 2.2, 9.6 * i.m, 0.4, 1, i.m, c.x + ox, c.y + oy);
         }
       },
@@ -139,8 +140,8 @@ export const BOONS: BoonDef[] = [
             const list = inView(w);
             const e = list.length ? list[(k * 7) % list.length]! : null;
             const a = w.crng.range(0, 6.28), d = w.crng.range(60, 170);
-            const x = e ? e.x + w.crng.range(-14, 14) : w.player.x + Math.cos(a) * d;
-            const y = e ? e.y + w.crng.range(-14, 14) : w.player.y + Math.sin(a) * d;
+            const x = e ? e.x + w.crng.range(-14, 14) : w.player.x + cos(a) * d;
+            const y = e ? e.y + w.crng.range(-14, 14) : w.player.y + sin(a) * d;
             meteor(w, x, y, 60 * i.m, 3, i.m, 1, 0.5);
           });
         }
@@ -306,7 +307,7 @@ export const BOONS: BoonDef[] = [
         if (p.walked - i.t < 70) return;
         i.t = p.walked;
         zone(w, 'cut', p.x, p.y, 34, 1.3, 9 * i.m, 0.4, 1);
-        if (L3(i.level)) zone(w, 'cut', p.x - Math.sin(p.face) * 36, p.y + Math.cos(p.face) * 36, 34, 1.3, 9 * i.m, 0.4, 1);
+        if (L3(i.level)) zone(w, 'cut', p.x - sin(p.face) * 36, p.y + cos(p.face) * 36, 34, 1.3, 9 * i.m, 0.4, 1);
       },
     },
   },
@@ -374,7 +375,7 @@ export function godCore(w: World, god: BoonDef['god'], c: HitCtx): void {
     case 'ulgen': w.fx(1, () => { const s = [c.e.id]; chain(w, c.e, c.dmg * 0.4, 2 + w.stats.chain, 1, s); shockHit(w, c.e, 8, 1); }); break;
     case 'od': applyBurn(w, c.e, 1, 1, 1.4); break;
     case 'ayaz': applyChill(w, c.e, 1, 1); w.fx(1, () => w.hit(c.e, 6, { depth: 1, src: 'ice', quiet: true })); break;
-    case 'yel': w.fx(1, () => windSlash(w, p.x, p.y, Math.atan2(c.e.y - p.y, c.e.x - p.x) + w.crng.range(-0.2, 0.2), 12, 1, 28)); break;
+    case 'yel': w.fx(1, () => windSlash(w, p.x, p.y, atan2(c.e.y - p.y, c.e.x - p.x) + w.crng.range(-0.2, 0.2), 12, 1, 28)); break;
     case 'umay': w.fx(1, () => feathers(w, p.x, p.y, 1, 12, 1, p.face + w.crng.range(-1, 1))); break;
   }
 }

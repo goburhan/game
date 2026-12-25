@@ -8,14 +8,14 @@ import { REGIONS } from '../data/regions';
 import { WEAPONS, WEAPON_IDS } from '../data/weapons';
 import { drawBoss, drawFoe, sampleFoe } from '../render/foes';
 import { svg } from '../render/icons';
-import { Cape, LOOK_SHADE, drawYula, yulaState } from '../render/yula';
+import { Cape, LOOK_SHADE, SEAT_COLOR, drawYula, yulaState } from '../render/yula';
 import type { Meta, Settings } from '../save/store';
 import type { EnemyKind, WeaponId } from '../sim/types';
 import type { World } from '../sim/world';
-import { btn, clock, el, numbers, powerInfo, rarityName } from './dom';
+import { btn, clock, el, esc, numbers, powerInfo, rarityName } from './dom';
 
 export interface MenuHost {
-  meta: Meta; hasRun: () => boolean; start: () => void; resume: () => void; camp: () => void; unpause: () => void; quit: () => void; buy: (id: string) => boolean; setWeapon: (w: WeaponId) => void; setCile: (n: number) => void; settings: () => void; tap: () => void; talk: () => string; title: () => void;
+  meta: Meta; hasRun: () => boolean; start: () => void; resume: () => void; camp: () => void; unpause: () => void; quit: () => void; buy: (id: string) => boolean; setWeapon: (w: WeaponId) => void; setCile: (n: number) => void; settings: () => void; tap: () => void; talk: () => string; title: () => void; friends: () => void;
 }
 export function killerName(src: string): string {
   if (src === 'edge') return 'yerdeki kor'; if (src.startsWith('vent')) return ['kök közü', 'hortlak ateşi', 'düşen yıldız'][Number(src.slice(4))] ?? 'yer ateşi';
@@ -29,6 +29,8 @@ export class Menus {
   get any(): boolean { return this.stack.length > 0; }
   private push(cls: string): HTMLElement { const p = el('section', 'panel ' + cls); this.root.append(p); this.stack.push(p); return p; }
   back(): void { this.stack.pop()?.remove(); }
+  /** Öbür panelleri kapatıp boş bir panel açar. */
+  open(cls: string): HTMLElement { this.clear(); return this.push(cls); }
   private bar(p: HTMLElement, title: string, onBack = () => this.back()): void { const b = btn('iconbtn', svg('back'), () => { this.h.tap(); onBack(); }); b.setAttribute('aria-label', 'Geri'); const t = el('header', 'pbar'); t.append(b, el('h2', '', title)); p.append(t); }
 
   title(): void {
@@ -36,7 +38,7 @@ export class Menus {
     p.append(el('div', 'logo', '<h1>KUT</h1><p>Ulukayın’ın Külleri</p>'));
     const c = el('nav', 'stackbtns'), run = this.h.hasRun();
     if (run) c.append(btn('big', `${svg('play')} Devam et`, () => { this.h.tap(); this.h.resume(); }));
-    c.append(btn(run ? 'mid' : 'big', m.runs || run ? 'Kamp' : `${svg('play')} Başla`, () => { this.h.tap(); if (m.runs || run) this.h.camp(); else this.h.start(); }), btn('mid', `${svg('gear')} Ayarlar`, () => { this.h.tap(); this.h.settings(); }));
+    c.append(btn(run ? 'mid' : 'big', m.runs || run ? 'Kamp' : `${svg('play')} Başla`, () => { this.h.tap(); if (m.runs || run) this.h.camp(); else this.h.start(); }), btn('mid', `${svg('group')} Arkadaşlarla oyna`, () => { this.h.tap(); this.h.friends(); }), btn('mid', `${svg('gear')} Ayarlar`, () => { this.h.tap(); this.h.settings(); }));
     p.append(c);
   }
   intro(lines: string[], done: () => void): void {
@@ -90,18 +92,19 @@ export class Menus {
     return l.length ? l.join('') : '<p class="note">Henüz bir gücün yok. İlk oda seni bekliyor.</p>';
   }
   pause(w: World): void {
-    this.clear(); const p = this.push('pause sheet'); p.append(el('header', 'pbar', `<h2>Durdu</h2><small>${REGIONS[w.region]!.name} · ${w.stage === 'boss' ? 'Patron' : w.stage === 'spring' ? 'Pınar' : `${w.idx + 1}. oda`} · ${clock(w.run.time)}</small>`));
+    this.clear(); const p = this.push('pause sheet'); p.append(el('header', 'pbar', `<h2>${w.net ? 'Koşu sürüyor' : 'Durdu'}</h2><small>${REGIONS[w.region]!.name} · ${w.stage === 'boss' ? 'Patron' : w.stage === 'spring' ? 'Pınar' : `${w.idx + 1}. oda`} · ${clock(w.run.time)}</small>`));
     p.append(el('div', 'build', this.build(w))); const r = el('div', 'pfoot'); let sure = false; const q = btn('mid', 'Koşuyu bırak', () => { this.h.tap(); if (!sure) { sure = true; q.textContent = 'Emin misin?'; q.classList.add('warn'); return; } this.h.quit(); });
     const row = el('div', 'row'); row.append(btn('mid', `${svg('gear')} Ayarlar`, () => { this.h.tap(); this.h.settings(); }), q); r.append(btn('big', `${svg('play')} Devam`, () => { this.h.tap(); this.h.unpause(); }), row); p.append(r);
   }
-  end(w: World, won: boolean, ember: number, quit: boolean): void {
+  end(w: World, won: boolean, ember: number, quit: boolean, room: (() => void) | null = null): void {
     this.clear(); const r = w.run, p = this.push(`end sheet${won ? ' won' : ''}`);
-    p.append(el('div', 'endhead', won ? '<h1>Güneş geri geldi</h1><p>Ulukayın’ın külleri yeşeriyor.</p>' : `<h1>Köklere döndün</h1><p>${quit ? 'Yolu yarıda bıraktın.' : `Seni düşüren: <b>${killerName(r.killer)}</b>`}</p>`));
+    p.append(el('div', 'endhead', won ? '<h1>Güneş geri geldi</h1><p>Ulukayın’ın külleri yeşeriyor.</p>' : `<h1>${w.net && !quit ? 'Köklere döndünüz' : 'Köklere döndün'}</h1><p>${quit ? 'Yolu yarıda bıraktın.' : `Seni düşüren: <b>${killerName(r.killer)}</b>`}</p>`));
     const g = w.mainGod(), ids = [...w.fusions.map((f) => f.id), ...w.boons.map((b) => b.id), ...w.charms, ...w.bargains];
     p.append(el('div', 'song', `<div class="bars">${Array.from({ length: 22 }, (_, i) => `<i style="--d:${((i * 37) % 11) / 10}s;--c:${ids.length ? powerInfo(ids[i % ids.length]!).color : '#bfe9e2'}"></i>`).join('')}</div><b>Bu koşunun şarkısı</b>${g ? `<small>${GOD_IDS.filter((x) => w.godCount(x) > 0).map((x) => GODS[x].instrument).join(' · ')}</small>` : '<small>Yalnız davul</small>'}`));
     p.append(el('div', 'endpow', ids.map((id) => { const f = powerInfo(id); return `<span style="--c:${f.color}">${svg(f.icon)} ${f.def.name}</span>`; }).join('')));
     p.append(el('div', 'stats', [['En yüksek vuruş', Math.round(r.maxHit)], ['En uzun kombo', r.maxCombo], ['Süre', clock(r.time)], ['Öldürme', r.kills], ['Kusursuz kaçış', r.perfects], ['Oda', `${Math.min(18, w.room)} / 18`]].map(([a, b]) => `<div><b>${b}</b><small>${a}</small></div>`).join('')));
-    p.append(el('div', 'ember gain', `${svg('ember')}<b>+${ember}</b> köz`)); const f = el('div', 'pfoot'); f.append(btn('big', `${svg('reroll')} Tekrar`, () => { this.h.tap(); this.h.start(); }), btn('mid', 'Kampa dön', () => { this.h.tap(); this.h.camp(); })); p.append(f);
+    if (w.net) p.append(el('div', 'crew', w.seats.map((s) => `<div style="--c:${SEAT_COLOR[s.i]}"><b>${esc(s.cfg.name)}</b><span><em>${s.run.kills}</em> öldürme</span><span><em>${Math.round(s.run.maxHit)}</em> en sert vuruş</span></div>`).join('')));
+    p.append(el('div', 'ember gain', `${svg('ember')}<b>+${ember}</b> köz`)); const f = el('div', 'pfoot'); f.append(room ? btn('big', 'Odaya dön', () => { this.h.tap(); room(); }) : btn('big', `${svg('reroll')} Tekrar`, () => { this.h.tap(); this.h.start(); }), btn('mid', 'Kampa dön', () => { this.h.tap(); this.h.camp(); })); p.append(f);
   }
 }
 function foePic(cv: HTMLCanvasElement, k: EnemyKind): void {

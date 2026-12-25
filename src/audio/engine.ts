@@ -1,7 +1,7 @@
 /** Web Audio çekirdeği: kanallar, sınırlayıcı ve ortak ses üreteçleri. */
 export class AudioEngine {
   ctx: AudioContext | null = null;
-  music!: GainNode; sfx!: GainNode; filter!: BiquadFilterNode; noise!: AudioBuffer; private limiter!: DynamicsCompressorNode; echo!: GainNode;
+  music!: GainNode; sfx!: GainNode; /** Başka oyuncuların sesleri: aynı kanal, daha kısık. */ far!: GainNode; filter!: BiquadFilterNode; noise!: AudioBuffer; private limiter!: DynamicsCompressorNode; echo!: GainNode;
   private mv = 0.7; private sv = 0.8;
   onReady: (() => void) | null = null;
 
@@ -16,7 +16,7 @@ export class AudioEngine {
       const master = c.createGain(); master.gain.value = 0.85; master.connect(this.limiter); this.limiter.connect(c.destination);
       this.filter = c.createBiquadFilter(); this.filter.type = 'lowpass'; this.filter.frequency.value = 900; this.filter.Q.value = 0.6;
       this.music = c.createGain(); this.filter.connect(this.music); this.music.connect(master);
-      this.sfx = c.createGain(); this.sfx.connect(master);
+      this.sfx = c.createGain(); this.sfx.connect(master); this.far = c.createGain(); this.far.gain.value = 0.32; this.far.connect(this.sfx);
       this.echo = c.createGain(); this.echo.gain.value = 0.3; const d = c.createDelay(1); d.delayTime.value = 0.31; const fb = c.createGain(); fb.gain.value = 0.34; const lp = c.createBiquadFilter(); lp.frequency.value = 2300; this.echo.connect(d); d.connect(lp); lp.connect(fb); fb.connect(d); lp.connect(this.filter);
       const n = c.sampleRate; this.noise = c.createBuffer(1, n, n); const b = this.noise.getChannelData(0); for (let i = 0; i < n; i++) b[i] = Math.random() * 2 - 1;
       this.volumes(this.mv, this.sv);

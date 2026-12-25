@@ -8,7 +8,7 @@ import { dot, glow, ink, makeCanvas, part, put, rgba, type Ctx } from './sprites
 const SQ = TUNE.squash;
 /** Bölgenin meşale rengi ve karanlığının koyuluğu. */
 export const TORCH = ['#ff8a3a', '#7fe0a0', '#c8a8ff'];
-const GLOOM = [0.86, 0.84, 0.8], TINT = ['7,2,4', '2,5,7', '5,3,11'];
+const GLOOM = [0.36, 0.36, 0.36], TINT = ['7,2,4', '2,5,7', '5,3,11'];
 
 /** Karanlık katmanı: küçük bir tuvalde biriken ışık delikleri, sahnenin üstüne büyütülerek serilir. */
 export class Darkness {
@@ -27,7 +27,7 @@ export class Darkness {
     this.k += (want - this.k) * Math.min(1, dt * 3 + (this.k ? 0 : 1));
     g.setTransform(1, 0, 0, 1, 0, 0); g.globalAlpha = 1; g.globalCompositeOperation = 'copy'; g.fillStyle = `rgba(${TINT[w.region]},${this.k})`; g.fillRect(0, 0, W, H);
     g.globalCompositeOperation = 'destination-out';
-    const S = (cam.S / cam.dpr) * f; this.vx = w.view.x; this.vy = w.view.y * SQ; this.vw = w.view.hw + 20; this.vh = w.view.hh * SQ + 20;
+    const S = (cam.S / cam.dpr) * f; const v = cam.view; this.vx = v.x; this.vy = v.y * SQ; this.vw = v.hw + 20; this.vh = v.hh * SQ + 20;
     g.setTransform(S, 0, 0, S, (cam.w * f) / 2 - (cam.x + cam.sx) * S, cam.h * f * cam.anchorY - (cam.y * SQ + cam.sy) * S);
   }
   light(x: number, y: number, r: number, a: number): void {
@@ -84,10 +84,14 @@ export function bone(c: Ctx, x: number, y: number, rot: number, s: number, skull
   c.restore();
 }
 
-/** Arena köşelerindeki mangallar. */
+/** Arena köşelerindeki ve uzun duvarların dibindeki mangallar. */
 export function torchSpots(a: Arena): { x: number; y: number }[] {
   const out: { x: number; y: number }[] = [], n = a.poly.length;
   for (let i = 0; i < n; i++) { const p = a.poly[i]!, l = Math.hypot(p[0], p[1]) || 1; if (Math.abs(p[0]) < 60) continue; out.push({ x: p[0] - (p[0] / l) * 26, y: p[1] - (p[1] / l) * 26 }); }
+  for (let i = 0; i < n; i++) {
+    const p = a.poly[i]!, q = a.poly[(i + 1) % n]!, len = Math.hypot(q[0] - p[0], q[1] - p[1]), k = Math.floor(len / 380);
+    for (let j = 1; j <= k; j++) { const t = j / (k + 1), x = p[0] + (q[0] - p[0]) * t, y = p[1] + (q[1] - p[1]) * t, l = Math.hypot(x, y) || 1; out.push({ x: x - (x / l) * 30, y: y - (y / l) * 30 }); }
+  }
   return out;
 }
 export function drawTorch(c: Ctx, x: number, y0: number, region: number, t: number, i: number): void {
@@ -124,11 +128,12 @@ export function drawEyes(c: Ctx, e: Enemy, x: number, y0: number): void {
 
 /** Boyanmış zemine eskiden kalma izler. */
 export function oldStains(c: Ctx, a: Arena, rng: Rng): void {
-  for (let i = 0; i < 16; i++) {
+  const F = Math.min(4, (a.w * a.h) / 700000);
+  for (let i = 0; i < 16 * F; i++) {
     const x = rng.range(-a.w / 2, a.w / 2), y = rng.range(-a.h / 2, a.h / 2) * SQ, r = rng.range(14, 52);
     c.fillStyle = rgba(i % 3 ? '#2a0408' : '#050305', rng.range(0.25, 0.55));
     c.beginPath(); c.ellipse(x, y, r, r * 0.5, rng.range(-0.4, 0.4), 0, 6.284); c.fill();
     for (let j = 0; j < 6; j++) { const t = rng.range(0, 6.28), d = r * rng.range(0.9, 1.7), s = rng.range(1.5, 6); c.beginPath(); c.ellipse(x + Math.cos(t) * d, y + Math.sin(t) * d * 0.6, s * 1.5, s, t, 0, 6.284); c.fill(); }
   }
-  for (let i = 0; i < 13; i++) { const x = rng.range(-a.w / 2, a.w / 2), y = rng.range(-a.h / 2, a.h / 2) * SQ; c.globalAlpha = 0.75; bone(c, x, y, rng.range(0, 6.28), rng.range(0.6, 0.95), i % 3 === 0); if (i % 4 === 0) { bone(c, x + 15, y + 5, rng.range(0, 6.28), 0.7, false); bone(c, x - 9, y + 9, rng.range(0, 6.28), 0.65, false); } c.globalAlpha = 1; }
+  for (let i = 0; i < 13 * F; i++) { const x = rng.range(-a.w / 2, a.w / 2), y = rng.range(-a.h / 2, a.h / 2) * SQ; c.globalAlpha = 0.75; bone(c, x, y, rng.range(0, 6.28), rng.range(0.6, 0.95), i % 3 === 0); if (i % 4 === 0) { bone(c, x + 15, y + 5, rng.range(0, 6.28), 0.7, false); bone(c, x - 9, y + 9, rng.range(0, 6.28), 0.65, false); } c.globalAlpha = 1; }
 }

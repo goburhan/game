@@ -9,7 +9,7 @@ import type { WeaponId } from '../src/sim/types';
 
 const SEC = 14;
 /** Aynı savaşı güçle ve güçsüz oynatır; en az bir tohumda sonuç değişmelidir. Her denemede sayılar sağlam kalmalıdır. */
-const SCENES: [number, number][] = [[5, 9], [6, 14], [7, 6], [8, 16], [9, 12], [10, 18], [11, 15], [12, 17], [13, 11], [14, 5], [15, 16], [16, 10]];
+const SCENES: [number, number][] = [[5, 9], [6, 14], [7, 6], [8, 16], [9, 12], [10, 18], [11, 15], [12, 17], [13, 11], [14, 5], [15, 16], [16, 10], [17, 9], [18, 16], [19, 14], [20, 8], [21, 17], [22, 13]];
 const cache = new Map<string, string>();
 function differs(wp: WeaponId, name: string, prep: (w: World) => void, add: (w: World) => void): void {
   let changed = false;

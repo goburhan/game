@@ -3,13 +3,14 @@ import { TUNE } from '../data/tuning';
 import { WEAPONS } from '../data/weapons';
 import type { Enemy, HitCtx, HitOpts } from './types';
 import type { World } from './world';
+import { sin, cos, atan2 } from './dmath';
 
 export const targetable = (e: Enemy): boolean => e.alive && !e.hidden && e.spawnT <= 0;
 
 /** Hasar formülü: temel × (1 + bonuslar) × kritik × hedef zafiyeti. */
 export function hitEnemy(w: World, e: Enemy, base: number, o: HitOpts): number {
   if (!targetable(e) || o.depth > TUNE.fx.maxDepth) return 0;
-  const p = w.player;
+  const p = w.player; e.by = w.cur.i;
   let bonus = w.stats.dmg;
   let crit = w.stats.crit;
   for (const h of w.hooks.dmgBonus) bonus += h.fn(w, h.inst, e, o.src);
@@ -22,13 +23,13 @@ export function hitEnemy(w: World, e: Enemy, base: number, o: HitOpts): number {
   let vuln = 1;
   if (e.frozen > 0) vuln *= TUNE.chill.vuln;
   if (e.kind === 'tepegoz' && e.eye > 0) {
-    const a = Math.atan2(p.y - e.y, p.x - e.x);
+    const a = atan2(p.y - e.y, p.x - e.x);
     if (Math.abs(angDiff(a, e.face)) < 1.35) vuln *= 2;
   }
   let dmg = base * (1 + bonus) * (isCrit ? TUNE.player.critMult : 1) * vuln * (o.mul ?? 1);
   if (!Number.isFinite(dmg) || dmg < 0) dmg = 0;
 
-  const dir = o.dir ?? Math.atan2(e.y - p.y, e.x - p.x);
+  const dir = o.dir ?? atan2(e.y - p.y, e.x - p.x);
   let real = dmg;
   if (e.shield > 0) {
     const s = Math.min(e.shield, dmg);
@@ -45,7 +46,7 @@ export function hitEnemy(w: World, e: Enemy, base: number, o: HitOpts): number {
   const heavy = !!o.heavy;
   e.squash = Math.min(1, e.squash + (heavy ? 1 : o.depth === 0 ? 0.6 : 0.25));
   const kn = (o.knock ?? 0) / e.mass;
-  if (kn > 0 && !e.boss) { e.kx += Math.cos(dir) * kn; e.ky += Math.sin(dir) * kn; }
+  if (kn > 0 && !e.boss) { e.kx += cos(dir) * kn; e.ky += sin(dir) * kn; }
   const direct = o.depth === 0;
   if (direct) {
     p.hitCount++; p.combo++; p.comboHitT = TUNE.player.comboWindow;
@@ -70,7 +71,7 @@ export function killEnemy(w: World, e: Enemy, c: HitCtx): void {
   e.alive = false;
   w.cancelAttack(e);
   if (!e.dummy) { w.run.kills++; w.onKillStreak(e); if (w.bargains.has('kalp')) w.heal(2); }
-  w.emit('kill', e.x, e.y, { s: e.kind, id: e.id, v: e.r, flag: e.elite, heavy: e.boss, dir: c.src === 'burn' ? 0 : Math.atan2(e.y - w.player.y, e.x - w.player.x), x2: e.frozen > 0 ? 1 : 0, y2: e.burn > 0 ? 1 : 0 });
+  w.emit('kill', e.x, e.y, { s: e.kind, id: e.id, v: e.r, flag: e.elite, heavy: e.boss, dir: c.src === 'burn' ? 0 : atan2(e.y - w.player.y, e.x - w.player.x), x2: e.frozen > 0 ? 1 : 0, y2: e.burn > 0 ? 1 : 0 });
   if (c.depth < TUNE.fx.maxDepth) for (const h of w.hooks.onKill) h.fn(w, h.inst, c);
   for (const h of w.hooks.onAnyKill) h.fn(w, h.inst, c);
   w.onEnemyDead(e);
@@ -88,7 +89,7 @@ export function hurtPlayer(w: World, base: number, src: string, dir: number): bo
   if (w.phase !== 'fight' || base <= 0 || p.hp <= 0) return false;
   if (p.dashT > 0 || p.iframes > 0 || p.act === 'ult') return false;
   if (p.act === 'charge' && w.charms.has('g_kalkan')) { w.emit('reflect', p.x, p.y); p.iframes = 0.25; return false; }
-  let dmg = base * w.enemyDmg * (WEAPONS[w.cfg.weapon].frail ?? 1);
+  let dmg = base * w.enemyDmg * (WEAPONS[w.weapon].frail ?? 1);
   if (p.shield > 0) {
     const s = Math.min(p.shield, dmg);
     p.shield -= s; dmg -= s;
@@ -100,7 +101,7 @@ export function hurtPlayer(w: World, base: number, src: string, dir: number): bo
   p.hp -= dmg;
   p.hurtT = 0.35;
   p.combo = 0;
-  p.vx += Math.cos(dir) * 170; p.vy += Math.sin(dir) * 170;
+  p.vx += cos(dir) * 170; p.vy += sin(dir) * 170;
   w.lastHurt = src;
   w.emit('hurt', p.x, p.y, { v: dmg, dir, s: src });
   if (w.immortal && p.hp < 1) p.hp = 1;

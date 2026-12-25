@@ -1,6 +1,7 @@
 import { applyBurn, applyChill, burst, iceShards, strike, zone } from '../sim/effects';
 import type { FusionDef } from '../sim/types';
 import { TUNE } from './tuning';
+import { sin, cos } from '../sim/dmath';
 
 /** Destanlar: iki tanrının birleşimi. */
 export const FUSIONS: FusionDef[] = [
@@ -49,7 +50,7 @@ export const FUSIONS: FusionDef[] = [
   {
     id: 'f_hortum', gods: ['od', 'yel'], name: 'Ateş Hortumu', motto: 'Yel ateşi elinden tuttu.',
     desc: 'Özel saldırın, düşmanları çekip yakan gezgin bir hortum doğurur.', nums: [{ k: 'Hortum', v: () => '9 / 0,25 sn' }, { k: 'Süre', v: () => '4 sn' }],
-    hooks: { onSpecial(w, _i, c) { zone(w, 'tornado', c.x + Math.cos(c.ang) * 60, c.y + Math.sin(c.ang) * 60, 72, 4, 9, 0.25, 1, 1.3); } },
+    hooks: { onSpecial(w, _i, c) { zone(w, 'tornado', c.x + cos(c.ang) * 60, c.y + sin(c.ang) * 60, 72, 4, 9, 0.25, 1, 1.3); } },
   },
   {
     id: 'f_anka', gods: ['od', 'umay'], name: 'Anka', motto: 'Küllerin de kanadı var.',

@@ -1,4 +1,4 @@
-import type { RunConfig, WeaponId } from '../src/sim/types';
+import type { RunConfig, RunSave, WeaponId } from '../src/sim/types';
 import { World } from '../src/sim/world';
 import { Bot } from '../src/sim/bot';
 
@@ -49,3 +49,24 @@ export function arenaWorld(seed: number, weapon: WeaponId, room = 9, extra: Part
   const w = new World(cfg(seed, weapon, extra)); w.immortal = true; w.debugGoto(room, room % 6 === 0 ? 'boss' : 'room'); return w;
 }
 export { WEAPON_IDS } from '../src/data/weapons';
+
+/** Birkaç botun aynı dünyada oynadığı koşu. Odadan odaya kayıtla geçer, dönen dünya sonuncusudur. */
+export function playCrew(w: World, bots: Bot[], maxTime: number, each?: (w: World) => void): World {
+  w.begin();
+  for (let i = 0; i < maxTime * 60; i++) {
+    const inp = w.seats.map((s, k) => { w.cur = s; return bots[k]!.drive(w); });
+    w.step(inp); each?.(w); w.events.length = 0;
+    if (w.handoff) { w = World.load(JSON.parse(JSON.stringify(w.handoff)) as RunSave); w.immortal = immortalCrew; w.begin(); }
+    if (w.phase === 'won' || w.phase === 'dead') break;
+  }
+  return w;
+}
+let immortalCrew = false;
+export const setImmortal = (on: boolean): void => { immortalCrew = on; };
+export const crewCfg = (seed: number, n: number, weapons: WeaponId[] = ['kilic', 'hancer', 'gurz', 'asa']): RunConfig => {
+  const c = cfg(seed, weapons[0]); return { ...c, players: Array.from({ length: n }, (_, i) => ({ name: 'O' + i, weapon: weapons[i % weapons.length]!, meta: c.meta, known: [], hw: 230, hh: 420 })) };
+};
+/** Seçimlerini komut olarak yollayan botlar. */
+export function crewBots(get: () => World, n: number, skill = 0.7): Bot[] {
+  return Array.from({ length: n }, (_, i) => new Bot(skill, undefined, (c) => get().command(i, c), 77 + i));
+}

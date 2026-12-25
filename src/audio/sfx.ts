@@ -2,17 +2,23 @@ import type { GameEvent } from '../sim/events';
 import type { World } from '../sim/world';
 import { pent, type AudioEngine } from './engine';
 
+/** Yalnız sahibinin duyduğu sesler. */
+const OWN = new Set(['hurt', 'heal', 'dropTaken', 'perfectDodge', 'ultReady', 'offer', 'boonPicked', 'dash', 'birdDive', 'shieldGain']);
+/** Uzaktan, kısık duyulan sesler. */
+const FAR = new Set(['swing', 'spin', 'hit', 'kill', 'star', 'bolt', 'strike', 'explode', 'quake', 'freeze', 'shatter', 'pull', 'nova', 'ult', 'suret', 'throw', 'recall', 'shieldHit', 'reflect', 'teleport']);
 /** Oyun olaylarını sese çevirir. Üst üste binen aynı ses kısılır. */
 export class Sfx {
-  private last = new Map<string, number>();
+  private last = new Map<string, number>(); private far = false;
   constructor(private e: AudioEngine) {}
   private gate(name: string, gap: number): number {
+    if (this.far) { name = '~' + name; gap *= 1.6; }
     const t = this.e.ctx!.currentTime, l = this.last.get(name) ?? -9, d = t - l;
     if (d < gap * 0.35) return 0; this.last.set(name, t); return d < gap ? 0.45 : d < gap * 2 ? 0.75 : 1;
   }
   event(w: World, ev: GameEvent): void {
     const E = this.e, c = E.ctx; if (!c || c.state !== 'running') return;
-    const t = c.currentTime, o = E.sfx, rnd = 0.94 + Math.random() * 0.12;
+    const other = w.net && ev.who !== w.me; if (other && OWN.has(ev.type)) return; this.far = other && FAR.has(ev.type);
+    const t = c.currentTime, o = this.far ? E.far : E.sfx, rnd = 0.94 + Math.random() * 0.12;
     let v: number;
     switch (ev.type) {
       case 'swing': if (ev.s === 'shot') { if (!(v = this.gate('shot', 0.06))) return; const n = pent(ev.heavy ? 5 : 10 + ev.y2 * 2); E.tone('triangle', n * 1.5, n, t, 0.003, (ev.heavy ? 0.22 : 0.13) * v, ev.heavy ? 0.3 : 0.13, o); E.hiss('bandpass', ev.heavy ? 900 : 2600, ev.heavy ? 2200 : 4200, 1.6, t, 0.008, (ev.heavy ? 0.34 : 0.17) * v, ev.heavy ? 0.22 : 0.1, o); break; } if (!(v = this.gate('swing', 0.05))) return; E.hiss('bandpass', (ev.heavy ? 700 : 1500) * rnd, ev.heavy ? 240 : 520, 1.1, t, 0.015, (ev.heavy ? 0.5 : 0.28) * v, ev.heavy ? 0.2 : 0.11, o); break;
@@ -82,6 +88,9 @@ export class Sfx {
       case 'bossDown': E.tone('sine', 82, 22, t, 0.004, 1.3, 1.9, o); E.hiss('lowpass', 3200, 60, 0.8, t, 0.004, 0.9, 1.5, o); [0, 3, 5, 7, 10].forEach((d, i) => E.tone('triangle', pent(d + 5), pent(d + 5), t + 0.5 + i * 0.09, 0.02, 0.17, 1.2, o)); break;
       case 'headFall': E.tone('sawtooth', 190, 48, t, 0.01, 0.33, 0.5, o); break;
       case 'death': E.tone('sine', 110, 26, t, 0.004, 1.2, 1.7, o); [10, 7, 5, 3, 0].forEach((d, i) => E.tone('triangle', pent(d), pent(d), t + 0.2 + i * 0.16, 0.02, 0.17, 0.7, o)); break;
+      case 'down': E.tone('sawtooth', 196, 49, t, 0.01, 0.3, 0.9, o); E.tone('sine', 98, 30, t, 0.004, 0.9, 0.8, o); break;
+      case 'helped': [5, 8, 12].forEach((d, i) => E.tone('triangle', pent(d), pent(d), t + i * 0.07, 0.01, 0.18, 0.5, o)); break;
+      case 'vote': E.tone('triangle', pent(7), pent(8), t, 0.01, 0.12, 0.14, o); break;
       case 'revive': for (let i = 0; i < 7; i++) E.tone('triangle', pent(i * 2), pent(i * 2), t + i * 0.05, 0.01, 0.18, 0.7, o); break;
       case 'victory': [0, 5, 7, 10, 12, 15].forEach((d, i) => E.tone('triangle', pent(d + 5), pent(d + 5), t + i * 0.12, 0.02, 0.2, 1.7, o)); break;
       case 'lastKill': E.tone('sine', 88, 34, t, 0.004, 0.9, 0.8, o); break;
