@@ -26,18 +26,6 @@ export const REGIONS: RegionDef[] = [
     bossLayout: { poly: rect(900, 980, 240), pillars: [], pits: [], vents: [] },
   },
   {
-    id: 'duman', name: 'Dumanlı Bağ', sub: 'Kovuktaki sisli bahçe', boss: 'kenevir', pal: ['#050a05', '#1b2f14', '#b4e04a'], tempo: 121,
-    rooms: [['albasti', 'kormos', 'hortlak', 'cor'], ['boynuzlu', 'albasti', 'kormos', 'kuzgun', 'cor'], ['davulcu', 'kozcu', 'hortlak', 'kormos', 'cor'], ['albasti', 'davulcu', 'boynuzlu', 'kuzgun', 'hortlak', 'cor'], ['kozcu', 'davulcu', 'albasti', 'boynuzlu', 'kormos', 'kuzgun', 'cor']],
-    layouts: [
-      { poly: hex(960, 1060), pillars: [[0, -150, 40]], pits: [], vents: [] },
-      { poly: rect(920, 1080, 230), pillars: [[-200, 60, 36], [200, -100, 36]], pits: [], vents: [[0, 180, 62]] },
-      { poly: rect(900, 1120, 180), pillars: [[-220, -220, 34], [220, 200, 34]], pits: [[210, -190, 56]], vents: [[-210, 180, 58]] },
-      { poly: hex(940, 1100), pillars: [[-180, -40, 36], [180, -40, 36], [0, 210, 36]], pits: [], vents: [[0, -220, 66]] },
-      { poly: rect(960, 1060, 270), pillars: [[0, 0, 46]], pits: [[-240, 150, 54], [240, 150, 54]], vents: [] },
-    ],
-    bossLayout: { poly: hex(1000, 1020), pillars: [], pits: [], vents: [] },
-  },
-  {
     id: 'bozkir', name: 'Bozkır', sub: 'Gövdedeki gece otlağı', boss: 'yelbegen', pal: ['#040a0c', '#10282b', '#c8ac62'], tempo: 126,
     rooms: [['balbal', 'kormos', 'kuzgun', 'cor'], ['davulcu', 'kormos', 'balbal', 'hortlak', 'cor'], ['albasti', 'kozcu', 'kuzgun', 'kormos', 'cor'], ['balbal', 'albasti', 'davulcu', 'boynuzlu', 'hortlak', 'cor'], ['albasti', 'balbal', 'davulcu', 'kuzgun', 'boynuzlu', 'hortlak', 'cor']],
     layouts: [
@@ -61,9 +49,23 @@ export const REGIONS: RegionDef[] = [
     ],
     bossLayout: { poly: rect(960, 1000, 290), pillars: [], pits: [], vents: [] },
   },
+  {
+    id: 'duman', name: 'Dumanlı Bağ', sub: 'Göğün üstündeki sisli bahçe', boss: 'kenevir', pal: ['#050a05', '#1b2f14', '#b4e04a'], tempo: 140,
+    rooms: [['yarik', 'albasti', 'kormos', 'hortlak', 'cor'], ['boynuzlu', 'albasti', 'balbal', 'kuzgun', 'cor'], ['davulcu', 'kozcu', 'yarik', 'hortlak', 'kormos', 'cor'], ['albasti', 'davulcu', 'boynuzlu', 'balbal', 'kuzgun', 'hortlak', 'cor'], ['kozcu', 'yarik', 'davulcu', 'albasti', 'boynuzlu', 'balbal', 'kuzgun', 'cor']],
+    layouts: [
+      { poly: hex(960, 1060), pillars: [[0, -150, 40]], pits: [], vents: [] },
+      { poly: rect(920, 1080, 230), pillars: [[-200, 60, 36], [200, -100, 36]], pits: [], vents: [[0, 180, 62]] },
+      { poly: rect(900, 1120, 180), pillars: [[-220, -220, 34], [220, 200, 34]], pits: [[210, -190, 56]], vents: [[-210, 180, 58]] },
+      { poly: hex(940, 1100), pillars: [[-180, -40, 36], [180, -40, 36], [0, 210, 36]], pits: [], vents: [[0, -220, 66]] },
+      { poly: rect(960, 1060, 270), pillars: [[0, 0, 46]], pits: [[-240, 150, 54], [240, 150, 54]], vents: [] },
+    ],
+    bossLayout: { poly: hex(1000, 1020), pillars: [], pits: [], vents: [] },
+  },
 ];
 export const SPRING_LAYOUT: LayoutDef = { poly: rect(560, 640, 170), pillars: [], pits: [], vents: [] };
 export const PREVIEW_LAYOUT: LayoutDef = { poly: rect(520, 480, 60), pillars: [], pits: [], vents: [] };
 /** Son bölgenin sırası ve koşudaki oda sayısı; her bölge beş oda ve bir patrondur. */
 export const LAST_REGION = REGIONS.length - 1, ROOMS = REGIONS.length * 6;
-export const VENT_NAMES = ['kök közü', 'tüten bacalık', 'hortlak ateşi', 'düşen yıldız'];
+/** Erlik’in odası: pazarlıkların bedeli orada ödenir, sonrasında pazarlık yoktur. */
+export const ERLIK_ROOM = (REGIONS.findIndex((r) => r.boss === 'erlik') + 1) * 6;
+export const VENT_NAMES = ['kök közü', 'hortlak ateşi', 'düşen yıldız', 'tüten bacalık'];

@@ -3,7 +3,7 @@ import { AudioEngine } from './audio/engine';
 import { Music } from './audio/music';
 import { Sfx } from './audio/sfx';
 import { BARGAINS } from './data/bargains';
-import { BOSS_LINES, ERLIK_OPEN, INTRO, pickLine } from './data/dialogue';
+import { BOSS_LINES, ERLIK_FALL, ERLIK_OPEN, KENEVIR_OPEN, INTRO, pickLine } from './data/dialogue';
 import { FUSION_BY_ID } from './data/fusions';
 import { GODS, GOD_IDS } from './data/gods';
 import { MAX_NODES, NODES, metaMods, spentLevels } from './data/meta';
@@ -37,7 +37,7 @@ class Game {
   private app = document.getElementById('app')!; private canvas = el('canvas', 'game'); private c = this.canvas.getContext('2d', { alpha: false })!;
   private audio = new AudioEngine(); private sfx = new Sfx(this.audio); private music = new Music(this.audio);
   private scene = new Scene(); private campScene = new CampScene(); private world: World | null = null; private mode: Mode = 'title'; private paused = false;
-  private hud = new Hud(() => this.pause(), () => this.world?.skipTaste()); private cards = new Cards(); private menus: Menus; private touch: Touch; private keys: Keyboard; private debug: Debug | null = null; private fade = el('div', 'fade'); private rot = el('div', 'saving');
+  private hud = new Hud(() => this.pause()); private cards = new Cards(); private menus: Menus; private touch: Touch; private keys: Keyboard; private debug: Debug | null = null; private fade = el('div', 'fade'); private rot = el('div', 'saving');
   private inp = emptyInput(); private acc = 0; private last = 0; private quality = 0; private slowFor = 0; private fastFor = 0; private avg = 16; private endT = 0; private frameN = 0; private offerShown: unknown = null; private lineShown = ''; private bot: Bot | null = null;
   private net: NetClient; private play: NetPlay | null = null; private lobby: Lobby; private lost = false; private ended = false; private told = false;
 
@@ -168,7 +168,7 @@ class Game {
     if (this.mode === 'title' || this.mode === 'camp' || this.mode === 'lobby' || !w) { this.music.set({ mode: 'camp', fight: false, boss: false, warped: false }); return; }
     const counts: Partial<Record<GodId, number>> = {}; for (const g of GOD_IDS) { const n = w.godCount(g); if (n) counts[g] = n; }
     const boss = w.stage === 'boss' && this.mode === 'run';
-    this.music.set({ mode: this.mode === 'end' ? 'end' : 'run', region: w.region, boss, fight: !this.paused && (w.phase === 'fight' || w.phase === 'taste' || w.phase === 'bossIntro'), warped: boss && w.boss?.kind === 'erlik' && w.boss.phase === 2 && w.phase === 'fight', counts, fusions: w.fusions.map((f) => f.id), suret: w.player.suretT > 0 ? w.player.suretGod : null });
+    this.music.set({ mode: this.mode === 'end' ? 'end' : 'run', region: w.region, boss, fight: !this.paused && (w.phase === 'fight' || w.phase === 'bossIntro'), warped: boss && w.boss?.kind === 'erlik' && w.boss.phase === 2 && w.phase === 'fight', counts, fusions: w.fusions.map((f) => f.id), suret: w.player.suretT > 0 ? w.player.suretGod : null });
   }
   private buzz(p: number | number[]): void { if (this.meta.settings.vibrate && typeof navigator.vibrate === 'function' && this.touch.used) { try { navigator.vibrate(p); } catch { /* desteklenmiyor */ } } }
   private know(list: string[], id: string): void { if (id && !list.includes(id)) list.push(id); }
@@ -192,16 +192,16 @@ class Game {
       case 'bossIntro': case 'shadowMeet': {
         const k = w.boss!.kind, [n, s] = BOSS_LINES[k]!; this.know(m.foes, k); this.hud.bossName(n); this.hud.banner(n, e.type === 'shadowMeet' ? `Seni düşüren: ${killerName(e.s)}` : s, 2.3, 'bossin'); this.syncMusic(); break;
       }
-      case 'bossStart': this.syncMusic(); if (e.s === 'erlik') { const said = BARGAINS.filter((b) => w.bargains.has(b.id)).map((b) => b.erlik); const list = said.length ? said : [ERLIK_OPEN[w.cfg.seed % ERLIK_OPEN.length]!]; list.forEach((t, i) => setTimeout(() => { if (this.world === w && w.phase === 'fight') this.hud.speak('Erlik Han', t, 2.9); }, i * 3000)); } break;
+      case 'bossStart': this.syncMusic(); if (e.s === 'kenevir') this.hud.speak('Kenevir Baba', KENEVIR_OPEN[w.cfg.seed % KENEVIR_OPEN.length]!, 2.9); if (e.s === 'erlik') { const said = BARGAINS.filter((b) => w.bargains.has(b.id)).map((b) => b.erlik); const list = said.length ? said : [ERLIK_OPEN[w.cfg.seed % ERLIK_OPEN.length]!]; list.forEach((t, i) => setTimeout(() => { if (this.world === w && w.phase === 'fight') this.hud.speak('Erlik Han', t, 2.9); }, i * 3000)); } break;
       case 'bossSay': if (e.s !== 'eye' && e.s) this.hud.speak(BOSS_LINES[w.boss?.kind ?? 'erlik']![0], e.s); else if (!m.taught.includes('eye')) { m.taught.push('eye'); this.hud.hint('Gözü açıldı! <b>Önden vur</b>, iki kat hasar.', 3); } break;
       case 'bossPhase': this.buzz([30, 40, 60]); this.syncMusic(); break;
-      case 'bossDown': this.buzz([40, 30, 90]); this.syncMusic(); break;
+      case 'bossDown': if (e.s === 'erlik') this.hud.speak('Erlik Han', ERLIK_FALL, 5); this.buzz([40, 30, 90]); this.syncMusic(); break;
       case 'enemySpawn': if (e.s !== 'kukla') { if (e.flag && !m.taught.includes('usta')) { m.taught.push('usta'); this.hud.hint('Halkalı düşman bir <b>Usta</b>. Üç kat dayanır.', 3.4); } this.know(m.foes, e.s as EnemyKind); } break;
       case 'offer': this.syncMusic(); break;
       case 'boonPicked': this.buzz(25); this.know(m.known, e.s); this.persist(); if (e.flag) { const f = FUSION_BY_ID[e.s]!; this.hud.banner(f.name, f.motto, 2.2, 'fusion'); } this.syncMusic(); break;
       case 'ultReady': if (!m.taught.includes('ult')) { m.taught.push('ult'); this.hud.hint(this.key() ? 'Tecelli doldu: <b>L</b>' : 'Tecelli doldu: <b>davula</b> dokun', 4); } break;
       case 'suret': this.buzz([30, 20, 30, 20, 80]); this.hud.banner(GODS[e.s as GodId].suret, '', 1.5, 'fusion'); this.syncMusic(); break;
-      case 'suretEnd': case 'roomClear': case 'tasteStart': case 'tasteEnd': case 'wave': case 'doorsOpen': this.syncMusic(); break;
+      case 'suretEnd': case 'roomClear': case 'wave': case 'doorsOpen': this.syncMusic(); break;
       case 'streak': this.buzz(20); this.hud.streak(e.v); break;
       case 'revive': this.hud.banner(e.s === 'anka' ? 'Anka' : 'Son Nefes', 'Kalk. Bitmedi.', 1.6, 'fusion'); break;
       case 'death': this.buzz([80, 40, 160]); if (!w.net) this.saves.clearRun(); this.syncMusic(); break;
@@ -225,7 +225,7 @@ class Game {
     if (this.mode === 'title' || this.mode === 'camp' || this.mode === 'lobby' || !w) { this.campScene.update(dt); this.campScene.floor = this.menus.floor(); this.campScene.draw(this.c, this.canvas.width, this.canvas.height, this.scene.cam.dpr); this.debug?.frame(raw, this.quality); return; }
     const live = this.mode === 'run' && !this.paused, off = w.phase === 'offer';
     if (live) {
-      if (off) { this.acc = 0; if (this.offerShown !== w.offer && !this.cards.open) { this.offerShown = w.offer; this.touch.clear(); this.keys.clear(); this.cards.show(w); } }
+      if (off) { this.acc = 0; if (this.offerShown !== w.offer && !this.cards.open) { this.offerShown = w.offer; this.touch.clear(); this.keys.clear(); this.drain(); this.cards.show(w); } }
       else {
         this.acc += dt * w.timeScale; let n = 0; const inp = this.inp;
         while (this.acc >= TUNE.dt && n++ < TUNE.maxStepsPerFrame) {

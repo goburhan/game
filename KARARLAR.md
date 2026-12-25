@@ -15,7 +15,7 @@ Tasarım belgesinin açık bıraktığı ya da uygulamada değişmesi gereken ye
 - Tepegöz’ün gözü açıkken yalnızca önden gelen vuruş iki kat sayılır.
 - Kalıcı ruh kuşları 26 saniye yaşar, yeni kuş doğdukça süre yenilenir.
 - Yanıktan sıçrayan ikinci derinlikteki yanık yeniden patlamaz (sonsuz zincir önlemi).
-- Tecelli göstergesi güç tadımında bedavaya dolar, tadım bitince eski değerine döner.
+- Kart seçince gelen 4 saniyelik güç tadımı (gölge kuklalar) istek üzerine kaldırıldı (25 Aralık 2026). Tasarım belgesindeki madde artık geçerli değil: seçimden hemen sonra sıradaki kart ya da kapılar gelir. Kartların içindeki canlı önizleme duruyor.
 - “Kusursuz!” yazısı ekranın ortasında değil, oyuncunun üstünde çıkar; tehlike işaretlerini örtmez.
 
 ## Kalabalık, hız ve karanlık (24 Aralık 2026)
@@ -66,15 +66,17 @@ Tasarım belgesinde üç silah var; uzaktan vuran kam asası istek üzerine ekle
 - Kapıların altında ne verdikleri yazar.
 
 ## Dördüncü bölge ve Kenevir Baba (25 Aralık 2026)
-- Tepegöz ilk patron kaldı. İkinci sıraya Kenevir Baba girdi, Yelbeğen üçüncüye, Erlik dördüncüye kaydı.
-- Yeni patronun kendi bölgesi var: Dumanlı Bağ. Koşu 18 yerine 24 oda. Bir patronu çıkarmak yerine bölge eklendi, çünkü istek sırayı kaydırmaktı.
+- Sıra: Tepegöz, Yelbeğen, Erlik Han, Kenevir Baba. Kenevir Baba önce ikinci sıradaydı; istek üzerine bölgesiyle birlikte sona alındı ve son patron oldu.
+- Hikâye: Güneş’i yine Erlik çaldı, ama Kenevir Baba’ya verdi. Erlik düşerken bunu söyler.
+- Pazarlıkların bedeli Erlik’le savaşırken ödenir. Erlik’ten sonraki odalarda pazarlık kapısı çıkmaz, yoksa bedelsiz güç olurdu.
+- Yeni patronun kendi bölgesi var: Dumanlı Bağ. Koşu 18 yerine 24 oda.
 - Kenevir Baba’nın saldırıları: kırmızı Tuborg şişesi (düştüğü yerde köpük bırakır), yere serilen dev yaprak (aşağıda), duman üfleme, yaprak yelpazesi. İkinci evrede şişeler cam saçar ve duvardan duvara seken sarhoş fırıldak başlar. Çilede bir kasa şişe yağar.
 - Yaprak serme sonradan zorlaştırıldı, çünkü bir aralıkta durmak yetiyordu. Artık önce parmaklar, yarım saniye sonra araları vurur; son yaprak yerde kalıp döner ve üstüne bir şişe gelir. İkinci evrede bir vuruş daha var, dönüş daha hızlı ve uzun. Yaprak sapı ve uzayan parmaklar patronun arkasını ve uzağını da kapatır. Dönüş yönünü oklar önceden gösterir. Çok isabet ettiği için vuruş başına hasarı düştü (1,1 yerine 0,75, dönerken 0,6 kat).
 - Bu dövüşte kamera biraz yukarı kayar; can çubuğu gözlerini örtmesin diye.
 - Can kapıları bölgesine göre +15, +20, +20, +25 verir. Düşman sayısı yine 22’den 64’e çıkar, artış 24 odaya yayıldı. Oda başına zorluk artışı aynı kaldı; son oda ilk odanın yaklaşık 3,4 katı vurur.
-- Koşu uzayınca oyuncu sona daha güçlü vardığı için Yelbeğen 1,65, Erlik 2 kat sert vurur; canları da arttı (4,4 ve 4,7 kat).
+- Patronlar yeni yerlerine göre ayarlandı: hasar çarpanı Yelbeğen 0,95, Erlik 1,3, Kenevir Baba 1,15; can çarpanı 3,2, 3,9 ve 4,1. Kenevir Baba’nın tablo canı 1700’den 4000’e çıktı. Çarpanı düşük görünse de en zor patron odur, çünkü saldırıları daha sık isabet eder.
 - Tılsım güvencesi ilk iki bölgede kaldı: silah başına dört tılsım var, üçüncü güvencede seçenek azalırdı.
-- Yeni düşman türü eklenmedi. Albastı ve Davulcu bir bölge önce, Dumanlı Bağ’da tanıtılır.
+- Yeni düşman türü eklenmedi. Dumanlı Bağ son bölge olduğu için Yarık ve Balbal da oraya katıldı.
 - Tuborg, gerçek bir marka. Oyun herkese açık yayımlanacaksa etiketi değiştirmek gerekebilir.
 
 ## Koşu

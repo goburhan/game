@@ -10,13 +10,13 @@ import { btn, el, esc, powerInfo } from './dom';
 export class Hud {
   root = el('div', 'hud'); ctl = el('div', 'ctl');
   private hp = el('div', 'hpfill'); private lag = el('div', 'hplag'); private sh = el('div', 'hpsh'); private hpt = el('span', 'hptxt'); private pow = el('div', 'pows');
-  private boss = el('div', 'bossbar'); private bossF = el('div', 'bossfill'); private bossN = el('div', 'bossname'); private combo = el('div', 'combo'); private ban = el('div', 'banner'); private rage = el('div', 'rage'); private rageT = 0; private tip = el('div', 'tip'); private mates = el('div', 'mates'); private mk = ''; private skip: HTMLButtonElement; private say = el('div', 'say');
+  private boss = el('div', 'bossbar'); private bossF = el('div', 'bossfill'); private bossN = el('div', 'bossname'); private combo = el('div', 'combo'); private ban = el('div', 'banner'); private rage = el('div', 'rage'); private rageT = 0; private tip = el('div', 'tip'); private mates = el('div', 'mates'); private mk = ''; private say = el('div', 'say');
   private b: Record<string, HTMLElement> = {}; private key = ''; private cache = new Map<string, string>(); private banT = 0; private tipT = 0; private sayT = 0; private lagV = 1; private comboV = 0;
-  constructor(onPause: () => void, onSkip: () => void) {
+  constructor(onPause: () => void) {
     const bar = el('div', 'hpbar'); bar.append(this.lag, this.hp, this.sh, this.hpt); const tl = el('div', 'tl'); tl.append(bar, this.pow);
-    this.boss.append(this.bossN, el('div', 'bossback')); this.boss.lastElementChild!.append(this.bossF); this.skip = btn('skip', 'Gücünü dene! <b>Geç ›</b>', onSkip);
+    this.boss.append(this.bossN, el('div', 'bossback')); this.boss.lastElementChild!.append(this.bossF);
     const pause = btn('pausebtn', svg('pause'), onPause); pause.setAttribute('aria-label', 'Duraklat');
-    this.root.append(tl, this.mates, pause, this.boss, this.combo, this.rage, this.ban, this.say, this.skip, this.tip);
+    this.root.append(tl, this.mates, pause, this.boss, this.combo, this.rage, this.ban, this.say, this.tip);
     this.ctl.innerHTML = `<div class="joyzone"></div><div class="joy"><div class="knob"></div></div><div class="btns"><div class="cb atk" data-b="attack">${svg('attack')}</div><div class="cb dash" data-b="dash">${svg('dash')}<i class="pips"></i></div><div class="cb spec" data-b="special">${svg('special')}<i class="cd"></i><i class="sky"></i></div><div class="cb ult" data-b="ult"><i class="gauge"></i>${svg('ult')}</div></div>`;
     for (const x of this.ctl.querySelectorAll<HTMLElement>('[data-b]')) this.b[x.dataset.b!] = x;
   }
@@ -36,7 +36,7 @@ export class Hud {
     const bs = w.boss, show = !!bs && bs.hp > 0 && w.phase === 'fight'; this.cls(this.boss, 'on', show); if (show) { this.css(this.bossF, '--v', Math.max(0, bs.hp / bs.maxHp).toFixed(3)); this.cls(this.boss, 'eye', bs.eye > 0); }
     this.cls(this.combo, 'on', p.combo >= 6); if (p.combo !== this.comboV) { this.comboV = p.combo; if (p.combo >= 6) { this.combo.innerHTML = `<b>${p.combo}</b><span>vuruş</span>`; this.combo.style.setProperty('--k', String(Math.min(1.5, 1 + p.combo / 120))); this.combo.classList.remove('hop'); void this.combo.offsetWidth; this.combo.classList.add('hop'); } }
     if (w.net) this.team(w);
-    this.cls(this.skip, 'on', w.phase === 'taste'); if (this.rageT > 0 && (this.rageT -= dt) <= 0) this.rage.classList.remove('on');
+    if (this.rageT > 0 && (this.rageT -= dt) <= 0) this.rage.classList.remove('on');
     if (this.banT > 0 && (this.banT -= dt) <= 0) this.ban.classList.remove('on'); if (this.tipT > 0 && (this.tipT -= dt) <= 0) this.tip.classList.remove('on'); if (this.sayT > 0 && (this.sayT -= dt) <= 0) this.say.classList.remove('on');
   }
   /** Arkadaşların adı, canı ve durumu. */

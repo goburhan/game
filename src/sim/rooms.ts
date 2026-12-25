@@ -1,6 +1,6 @@
 import { ENEMIES } from '../data/enemies';
 import { GOD_IDS } from '../data/gods';
-import { REGIONS, ROOMS, type LayoutDef } from '../data/regions';
+import { ERLIK_ROOM, REGIONS, ROOMS, type LayoutDef } from '../data/regions';
 import { TUNE } from '../data/tuning';
 import { Rng } from './rng';
 import type { Arena, Door, EnemyKind, GodId, RewardKind } from './types';
@@ -137,7 +137,7 @@ export function rollDoors(rng: Rng, nextRoom: number, c: DoorCtx): { reward: Rew
     const opts: [RewardKind, number][] = [
       ['boon', doors.filter((d) => d.reward === 'boon').length > 1 ? 0 : 46],
       ['elite', nextRoom < 3 || has('elite') ? 0 : 16 + (c.cile === 1 || c.cile === 5 ? 14 : 0)],
-      ['bargain', nextRoom < 4 || has('bargain') || c.bargains >= 4 ? 0 : 16],
+      ['bargain', nextRoom < 4 || nextRoom > ERLIK_ROOM || has('bargain') || c.bargains >= 4 ? 0 : 16],
       ['heal', has('heal') || c.hpRatio > 0.95 ? 0 : c.hpRatio < 0.5 ? 26 : 10],
       ['ember', has('ember') ? 0 : 12],
     ];

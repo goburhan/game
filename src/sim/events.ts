@@ -2,7 +2,7 @@ export type EventType =
   | 'swing' | 'hit' | 'kill' | 'dash' | 'perfectDodge' | 'hurt' | 'shieldHit' | 'shieldGain' | 'bolt' | 'strike'
   | 'explode' | 'freeze' | 'shatter' | 'burn' | 'birdSpawn' | 'birdDive' | 'heal' | 'meteor' | 'pull' | 'nova'
   | 'ult' | 'suret' | 'suretEnd' | 'enemySpawn' | 'telegraph' | 'hazard' | 'roomStart' | 'wave' | 'roomClear'
-  | 'lastKill' | 'reward' | 'rewardTaken' | 'offer' | 'boonPicked' | 'tasteStart' | 'tasteEnd' | 'doorsOpen'
+  | 'lastKill' | 'reward' | 'rewardTaken' | 'offer' | 'boonPicked' | 'doorsOpen'
   | 'doorEnter' | 'bossIntro' | 'bossStart' | 'bossPhase' | 'bossDown' | 'bossSay' | 'teleport' | 'shoot' | 'throw'
   | 'recall' | 'quake' | 'charge' | 'ultReady' | 'drum' | 'wallHit' | 'headFall' | 'death' | 'revive' | 'victory'
   | 'fissure' | 'spin' | 'reflect' | 'dark' | 'egg' | 'spring' | 'shadowMeet' | 'lob' | 'edge' | 'streak' | 'drop' | 'dropTaken' | 'split' | 'star'

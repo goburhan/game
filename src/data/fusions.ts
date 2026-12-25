@@ -94,7 +94,7 @@ export const FUSIONS: FusionDef[] = [
 ];
 export const FUSION_BY_ID: Record<string, FusionDef> = Object.fromEntries(FUSIONS.map((f) => [f.id, f]));
 
-/** Anka dönüşünün alev dalgası; güç tadımında da gösterilir. */
+/** Anka dönüşünün alev dalgası. */
 export function ankaWave(w: import('../sim/world').World): void {
   const p = w.player;
   w.emit('nova', p.x, p.y, { v: 460, s: 'od', heavy: true });

@@ -7,7 +7,6 @@ import { GOD_IDS } from '../data/gods';
 import { TUNE } from '../data/tuning';
 import { CHARMS } from '../data/weapons';
 import { hitEnemy, hurtPlayer, killEnemy, targetable } from './combat';
-import { applyBurn, applyChill, freeze } from './effects';
 import { updateEnemies } from './enemies';
 import type { EventExtra, EventType, GameEvent } from './events';
 import { Grid } from './grid';
@@ -64,7 +63,7 @@ export class World {
   streak = 0; streakT = 0; addT = 0;
   drops: { x: number; y: number; t: number; v: number }[] = [];
   edge = 0; edgeTo = 0; dark = 0;
-  tasteGauge = 0; tasteT = 0; ventT: number[] = [];
+  ventT: number[] = [];
   boss: Enemy | null = null;
   snapshot: RunSave | null = null; begun = false;
   previewMode = false;
@@ -297,16 +296,14 @@ export class World {
   pick(i: number): boolean {
     const o = this.offer, c = o?.cards[i];
     if (this.phase !== 'offer' || !o || !c) return false;
-    let prep: PowerDef['prep'];
-    if (c.type === 'boon') { this.addBoon(c.id, c.rarity, c.level); prep = BOON_BY_ID[c.id]!.prep; }
-    else if (c.type === 'fusion') { this.addFusion(c.id); prep = FUSION_BY_ID[c.id]!.prep; }
+    if (c.type === 'boon') this.addBoon(c.id, c.rarity, c.level);
+    else if (c.type === 'fusion') this.addFusion(c.id);
     else if (c.type === 'charm') { this.addCharm(c.id); if (this.region < 2) this.charmTaken = true; }
     else this.addBargain(c.id);
     this.pickLog.push(c.id);
     this.emit('boonPicked', this.player.x, this.player.y, { s: c.id, v: c.rarity, id: c.level, flag: c.type === 'fusion' });
     this.offer = null; this.lastPick = c;
-    if (this.net) { this.nextOffer(); return true; }
-    this.startTaste(c.id, prep);
+    this.nextOffer();
     return true;
   }
   reroll(): boolean {
@@ -358,44 +355,6 @@ export class World {
     else { const o = this.standing[0]?.player; if (o) { p.x = p.px = o.x + 40; p.y = p.py = o.y + 10; collide(this.arena, p, p.r, true); } p.iframes = 2; if (p.hp <= 0) p.hp = Math.round(p.maxHp * TC.clearHp); p.down = false; p.reviveT = 0; }
     this.count(); this.cur = was;
     if (gone && !this.standing.length && this.seats.some((x) => !x.gone) && this.phase !== 'dead' && this.phase !== 'won') { this.cur = this.seats.find((x) => !x.gone)!; this.allDown(this.cur.run.killer); }
-  }
-
-  // ───────── güç tadımı
-  startTaste(id: string, prep: PowerDef['prep']): void {
-    const p = this.player;
-    this.setPhase('taste');
-    this.tasteT = TUNE.taste.time; this.tasteGauge = p.gauge;
-    const hp = TUNE.taste.hp * this.hpScale;
-    for (let i = 0; i < TUNE.taste.dummies; i++) {
-      const a = (i / TUNE.taste.dummies) * 6.283 + 0.5, r = 92 + (i % 2) * 42;
-      let x = p.x + cos(a) * r, y = p.y + sin(a) * r;
-      if (edgeDist(this.arena, x, y) < 30) { x = p.x - cos(a) * r * 0.7; y = p.y - sin(a) * r * 0.7; }
-      const e = this.spawnEnemy('kukla', x, y, 0.12 + i * 0.03);
-      e.dummy = true; e.hp = e.maxHp = hp;
-    }
-    if (prep === 'gauge') { p.gauge = 1; this.emit('ultReady', p.x, p.y); }
-    if (prep === 'birds' || prep === 'count') for (let i = 0; i < 3; i++) this.addBird('kus', 8, 1, i / 3 + 0.01);
-    if (prep === 'count') { const i = this.boons.find((b) => b.id === id); if (i) i.n = 9; }
-    this.later(0.34, 0, () => {
-      for (const e of this.enemies) if (e.alive && e.dummy) {
-        if (prep === 'burn') applyBurn(this, e, 3, 1);
-        if (prep === 'chill') applyChill(this, e, 2, 1);
-        if (prep === 'shock') e.shock = 5;
-        if (prep === 'freeze' || prep === 'freezeburn') freeze(this, e, 3.4);
-        if (prep === 'freezeburn') this.later(0.5, 0, () => applyBurn(this, e, 1, 0));
-      }
-      if (id === 'f_anka') ankaWave(this);
-    });
-    if (id === 'f_kirik') this.later(0.9, 0, () => { const e = this.nearest(p.x, p.y, 300); if (e) { e.shock = 4; this.emit('strike', e.x, e.y, { v: 40 }); this.hit(e, 6, { depth: 0, src: 'lightning' }); } });
-    this.emit('tasteStart', p.x, p.y, { s: id });
-  }
-  skipTaste(): void { if (this.phase === 'taste') this.tasteT = Math.min(this.tasteT, 0.01); }
-  private endTaste(): void {
-    for (const e of this.enemies) if (e.alive && e.dummy) { this.emit('kill', e.x, e.y, { s: 'kukla', id: e.id, v: e.r }); e.alive = false; }
-    this.player.gauge = this.tasteGauge; this.player.suretT = 0; this.player.suretGod = null; this.player.slowWorldT = 0;
-    for (const i of [...this.boons]) i.n = 0;
-    this.emit('tasteEnd', 0, 0);
-    this.nextOffer();
   }
 
   // ───────── koşu
@@ -524,7 +483,7 @@ export class World {
   }
 
   onEnemyDead(e: Enemy): void {
-    if (e.dummy) { if (this.previewMode) return; if (!this.enemies.some((o) => o.alive && o.dummy)) this.tasteT = Math.min(this.tasteT, 0.75); return; }
+    if (e.dummy) return;
     if (e.trait === 'patlak') this.hazard(null, { shape: 'circle', x: e.x, y: e.y, r: 96, windup: 0.8, dmg: e.dmg, src: e.kind, style: 'seed' });
     if (this.phase !== 'fight') return;
     if (e === this.boss) {
@@ -793,10 +752,6 @@ export class World {
         if (o.t > 0.28 && hypot(o.x - p.x, o.y - p.y) < 20) { this.orb = null; this.grant(); }
         break;
       }
-      case 'taste':
-        if (this.previewMode) break;
-        this.tasteT -= dt; if (this.tasteT <= 0) this.endTaste();
-        break;
       case 'offer': this.waitOffers(dt); break;
       case 'doors': {
         const s = this.springAt;
@@ -877,7 +832,7 @@ export class World {
     this.previewMode = true; this.begun = true;
     this.arena = buildArena(PREVIEW_LAYOUT, this.region, 92, 1);
     this.player.x = this.player.px = 0; this.player.y = this.player.py = 0;
-    this.setPhase('taste');
+    this.setPhase('preview');
   }
   ventName(src: string): string { return VENT_NAMES[Number(src.slice(4))] ?? 'yer ateşi'; }
 }

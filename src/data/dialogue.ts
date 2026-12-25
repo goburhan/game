@@ -52,7 +52,8 @@ export const DIALOGUE: Line[] = [
   L('zaman', 45, deal('zaman'), 'Zamanını satmışsın, bir de erken döndün. Hesabı güzelmiş Erlik’in.'),
   L('iki', 36, (m) => (m.last?.fusions.length ?? 0) > 1, 'İki Destan birden mi? Ozanlar grev yapacak, bilesin.'),
   L('destan', 34, (m) => (m.last?.fusions.length ?? 0) === 1, 'Tanrıları barıştırmışsın. Ben iki komşuyu barıştıramadım.'),
-  L('yakin', 33, (m) => !!m.last && !m.last.won && m.last.room >= 19, 'Göğe değmişsin, saçında yıldız tozu var. Silme, dursun.'),
+  L('yakin2', 34, (m) => !!m.last && !m.last.won && m.last.room >= 19, 'Dumanlı Bağ’a kadar çıkmışsın, üstün başın duman kokuyor. Az kalmış evladım.'),
+  L('yakin', 33, (m) => !!m.last && !m.last.won && m.last.room >= 13 && m.last.room < 19, 'Göğe değmişsin, saçında yıldız tozu var. Silme, dursun.'),
   L('erken', 33, (m) => !!m.last && !m.last.won && m.last.room <= 3, 'Çabuk döndün. Bir şey mi unuttun, can gibi?'),
   L('zafer1', 97, (m) => m.wins === 1 && !!m.last?.won, 'Güneşi getirdin. Şimdi perdeleri de sen takarsın.'),
   L('zafer2', 65, (m) => m.wins > 1 && !!m.last?.won, 'Yine kazandın. Erlik yine çaldı; bu ikinizin arasında bir oyuna döndü.'),
@@ -80,6 +81,9 @@ export function pickLine(m: Meta): Line {
 }
 export const INTRO = ['Erlik Han Güneş’i çaldı, dünya ağacı Ulukayın yanıyor.', 'Sen Yula’sın. Köklerden göğe tırman, Güneş’i geri al.'];
 export const BOSS_LINES: Record<string, [string, string]> = {
-  tepegoz: ['Tepegöz', 'Köklerin tek gözlü bekçisi'], kenevir: ['Kenevir Baba', 'Gözleri kan çanağı, elinde şişesi'], yelbegen: ['Yelbeğen', 'Yedi başlı ay yiyen'], erlik: ['Erlik Han', 'Güneş’i çalan'], golge: ['Bir önceki sen', ''],
+  tepegoz: ['Tepegöz', 'Köklerin tek gözlü bekçisi'], kenevir: ['Kenevir Baba', 'Güneş’i bahçesine asan'], yelbegen: ['Yelbeğen', 'Yedi başlı ay yiyen'], erlik: ['Erlik Han', 'Güneş’i çalan'], golge: ['Bir önceki sen', ''],
 };
+/** Güneş artık Erlik’te değil: düşerken kime verdiğini söyler. */
+export const ERLIK_FALL = 'Güneş bende değil. Yukarıdaki Kenevir Baba’ya verdim, bahçesini ısıtıyor.';
+export const KENEVIR_OPEN = ['Güneş mi? Yapraklarım onsuz büyümüyor evlat. Geç otur.', 'Erlik’i yendin demek. O zaten hep aceleciydi, ben hiç değilim.', 'Buraya kadar tırmandın, bir soğuk Tuborg iç. Kafana geliyor.'];
 export const ERLIK_OPEN = ['Köklerden buraya kadar gelmişsin. Aşağısı daha rahattı.', 'Güneş mi? Gözümü alıyordu, ben de onu aldım.', 'Yine sen. Ölmeyi bir türlü ciddiye almıyorsun.'];

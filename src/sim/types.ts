@@ -141,7 +141,7 @@ export interface PowerDef {
   id: string; name: string; desc: string; hooks?: Hooks;
   mods?: (i: Inst) => Partial<Stats>;
   nums?: PowerNum[];
-  /** Güç tadımında kuklaların hazır gelmesi gereken durum. */
+  /** Kart önizlemesinde kuklaların hazır gelmesi gereken durum. */
   prep?: 'burn' | 'chill' | 'shock' | 'birds' | 'freeze' | 'gauge' | 'freezeburn' | 'count';
 }
 export interface BoonDef extends PowerDef { god: GodId; slot: BoonSlot; lvl3: string; needs?: 'lightning' | 'burn' | 'chill' | 'bird' }
@@ -187,7 +187,7 @@ export interface RunSave {
 export interface RunStats { time: number; kills: number; maxHit: number; maxCombo: number; killer: string; perfects: number; shadowBeaten: boolean; rooms: number }
 
 export type Phase =
-  | 'intro' | 'bossIntro' | 'fight' | 'clear' | 'orb' | 'offer' | 'taste' | 'doors' | 'transit' | 'dead' | 'won';
+  | 'intro' | 'bossIntro' | 'fight' | 'clear' | 'orb' | 'offer' | 'preview' | 'doors' | 'transit' | 'dead' | 'won';
 
 export interface Circle { x: number; y: number; r: number }
 export interface Arena {

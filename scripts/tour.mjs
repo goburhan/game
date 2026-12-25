@@ -21,7 +21,7 @@ await tap('Göğe tırman'); await wait(1100); if (want('room1')) { await shot('
 await ev(() => { kut.debugWorld.immortal = true; });
 const phase = () => ev(() => kut.debugWorld.phase);
 const until = async (ph, ms = 15000) => { const t = Date.now(); while (Date.now() - t < ms) { if (ph.includes(await phase())) return true; await wait(60); } return false; };
-if (want('cards')) { await until(['offer'], 40000); await wait(1100); await shot('cards'); await p.locator('.card').first().click(); await wait(1300); await shot('taste'); await until(['doors']); await wait(700); await shot('doors'); }
+if (want('cards')) { await until(['offer'], 40000); await wait(1100); await shot('cards'); await p.locator('.card').first().click(); await until(['doors']); await wait(700); await shot('doors'); }
 const setup = (list) => ev((l) => { const w = kut.debugWorld; if (w.phase === 'offer') { w.offer = null; document.querySelector('.offer').classList.remove('on'); } l.forEach((i) => w.debugBoon(i)); }, list);
 const go = async (r, s = 'room', ms = 3500) => { await ev(([r, s]) => kut.debugWorld.debugGoto(r, s), [r, s]); await wait(ms); };
 if (want('fusion')) { await setup(['u_attack', 'u_p2', 'o_attack', 'o_dash']); await ev(() => { const w = kut.debugWorld; w.debugGoto(3, 'room'); w.pending = [{ kind: 'boon', god: 'ulgen', bump: 0, min: 0 }]; w.nextOffer(); }); await wait(1300); await shot('fusion'); await p.locator('.card').first().click(); await wait(900); }

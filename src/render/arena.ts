@@ -16,7 +16,7 @@ const MOTIFS: Record<string, string[]> = {
   yaprak: ['.....#', '.....#', '#...##', '.#..##', '.##.##', '..####', '###.##', '.#####', '...###', '..#.##', '.....#'],
   elibelinde: ['....##', '....##', '.....#', '######', '#....#', '##..##', '....##', '...###', '..####', '.#####', '..#..#'],
 };
-const REGION_MOTIF: [string, string][] = [['boynuz', 'goz'], ['yaprak', 'goz'], ['elibelinde', 'goz'], ['agac', 'yildiz']];
+const REGION_MOTIF: [string, string][] = [['boynuz', 'goz'], ['elibelinde', 'goz'], ['agac', 'yildiz'], ['yaprak', 'goz']];
 /** Bölgenin süsleri sırasına değil adına bağlıdır. */
 const theme = (region: number): string => REGIONS[region]!.id;
 

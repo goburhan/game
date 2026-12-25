@@ -68,8 +68,8 @@ async function run([W, H]) {
   const cleared = await battle(60000, () => on('.offer')); const t1 = (Date.now() - t0) / 1000; ok('oda dokunarak temizlendi, ilk güç ≤45 sn', cleared && t1 <= 45, `${t1.toFixed(1)} sn`);
   if (cleared) {
     await wait(900); await layout('kartlar'); await p.screenshot({ path: `shots/${name}-play-cards.png` });
-    await p.locator('.card').first().tap(); await wait(900); ok('güç tadımı hemen açıldı', await p.evaluate(() => document.querySelector('.skip').classList.contains('on')));
-    await battle(9000, () => p.evaluate(() => !document.querySelector('.skip').classList.contains('on'))); await wait(400); await p.screenshot({ path: `shots/${name}-play-doors.png` });
+    await p.locator('.card').first().tap(); await wait(900); ok('kart seçilince oyun beklemeden sürüyor', !(await on('.offer')));
+    await p.screenshot({ path: `shots/${name}-play-doors.png` });
     // kapıya yürü: kapılar biraz yukarıda açılır; o hizaya çıkıp iki yana tara
     await down(1, ...J); for (const [x, y, ms] of [[0, -44, 620], [-44, 0, 550], [44, 0, 1100], [0, -44, 130], [-44, 0, 1100], [0, 44, 260], [44, 0, 1300], [0, 44, 130], [-44, 0, 1500]]) { if ((await room()) > 1) break; await move(1, J[0] + x, J[1] + y); await wait(ms); } await lift(); await wait(400);
     ok('kapıdan 2. odaya geçildi', (await room()) === 2);
@@ -98,7 +98,7 @@ async function desktop() {
   const pips = () => p.evaluate(() => document.querySelectorAll('.pips .f').length), offer = () => p.evaluate(() => document.querySelector('.offer').classList.contains('on'));
   await p.keyboard.down('KeyW'); await p.waitForTimeout(150); await p.keyboard.press('Space'); await p.waitForTimeout(90); ok('boşluk atılma harcar', (await pips()) < 2); await p.keyboard.up('KeyW');
   await p.keyboard.down('KeyJ'); const t = Date.now(); for (let i = 0; Date.now() - t < 45000 && !(await offer()); i++) { const k = ['KeyW', 'KeyD', 'KeyS', 'KeyA'][i % 4]; await p.keyboard.down(k); await p.waitForTimeout(260); await p.keyboard.up(k); if (i % 5 === 2) await p.keyboard.press('KeyK'); }
-  await p.keyboard.up('KeyJ'); ok('oda klavyeyle temizlendi', await offer()); await p.waitForTimeout(900); await p.screenshot({ path: 'shots/desktop-cards.png' }); await p.locator('.card').first().click(); await p.waitForTimeout(700); await p.screenshot({ path: 'shots/desktop-taste.png' });
+  await p.keyboard.up('KeyJ'); ok('oda klavyeyle temizlendi', await offer()); await p.waitForTimeout(900); await p.screenshot({ path: 'shots/desktop-cards.png' }); await p.locator('.card').first().click(); await p.waitForTimeout(700); await p.screenshot({ path: 'shots/desktop-doors.png' });
   await p.keyboard.press('Escape'); await p.waitForTimeout(200); ok('Escape duraklatır', await p.locator('.pause').count()); await p.keyboard.press('Escape'); await p.waitForTimeout(200); ok('Escape sürdürür', !(await p.locator('.pause').count()));
   await p.goto(URL + '?debug=1'); await p.waitForTimeout(400); const c = p.getByRole('button', { name: 'Devam et' }); if (await c.count()) await c.click(); else await p.getByRole('button', { name: 'Kamp' }).click(); await p.waitForTimeout(400);
   await p.locator('.debug button').first().click(); await p.waitForTimeout(150); const txt = await p.locator('.debug').textContent(); ok('hata ayıklama paneli açılıyor', /FPS/.test(txt) && (await p.locator('.debug button').count()) >= 4, (await p.locator('.debug button').allTextContents()).join(', '));

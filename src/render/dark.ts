@@ -7,8 +7,8 @@ import { dot, glow, ink, makeCanvas, part, put, rgba, type Ctx } from './sprites
 
 const SQ = TUNE.squash;
 /** Bölgenin meşale rengi ve karanlığının koyuluğu. */
-export const TORCH = ['#ff8a3a', '#c4f05a', '#7fe0a0', '#c8a8ff'];
-const GLOOM = [0.36, 0.34, 0.36, 0.36], TINT = ['7,2,4', '3,6,2', '2,5,7', '5,3,11'];
+export const TORCH = ['#ff8a3a', '#7fe0a0', '#c8a8ff', '#c4f05a'];
+const GLOOM = [0.36, 0.36, 0.36, 0.34], TINT = ['7,2,4', '2,5,7', '5,3,11', '3,6,2'];
 
 /** Karanlık katmanı: küçük bir tuvalde biriken ışık delikleri, sahnenin üstüne büyütülerek serilir. */
 export class Darkness {
@@ -23,7 +23,7 @@ export class Darkness {
   begin(cam: Camera, w: World, alt: boolean, dt: number): void {
     const f = 0.2, W = Math.ceil(cam.w * f), H = Math.ceil(cam.h * f), g = this.g;
     if (this.map.width !== W || this.map.height !== H) { this.map.width = W; this.map.height = H; }
-    const want = GLOOM[w.region]! + (alt ? 0.05 : 0) - (w.phase === 'doors' || w.stage === 'spring' ? 0.16 : w.boss ? 0.1 : w.phase === 'taste' ? 0.12 : 0);
+    const want = GLOOM[w.region]! + (alt ? 0.05 : 0) - (w.phase === 'doors' || w.stage === 'spring' ? 0.16 : w.boss ? 0.1 : w.phase === 'preview' ? 0.12 : 0);
     this.k += (want - this.k) * Math.min(1, dt * 3 + (this.k ? 0 : 1));
     g.setTransform(1, 0, 0, 1, 0, 0); g.globalAlpha = 1; g.globalCompositeOperation = 'copy'; g.fillStyle = `rgba(${TINT[w.region]},${this.k})`; g.fillRect(0, 0, W, H);
     g.globalCompositeOperation = 'destination-out';

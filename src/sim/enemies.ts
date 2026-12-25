@@ -274,7 +274,8 @@ const AI: Partial<Record<Enemy['kind'], AiFn>> = {
       }
       return;
     }
-    if (e.state === 'recover') { if (e.t >= e.dur) { e.state = 'move'; if (e.n >= 2) { e.state = 'vanish'; e.t = 0; e.dur = 1.1; } } return; }
+    // yer değiştirirken de saldıran sayılır; sıra doluysa bekler
+    if (e.state === 'recover') { if (e.t >= e.dur) { if (e.n < 2) e.state = 'move'; else if (w.attackers < cap(w)) { e.state = 'vanish'; e.t = 0; e.dur = 1.1; w.attackers++; } } return; }
     if (canAttack(w, e)) windup(w, e, 0.55);
   },
 };

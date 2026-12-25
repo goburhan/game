@@ -63,7 +63,7 @@ Patronların canı her ek kişiyle neredeyse bir kat artar (4 kişide ×3,85), v
 
 ## Oynanış
 
-Koşu dört bölge ve 24 odadır; her bölgenin sonunda bir patron bekler: Tepegöz, Kenevir Baba, Yelbeğen, Erlik Han.
+Koşu dört bölge ve 24 odadır; her bölgenin sonunda bir patron bekler: Tepegöz, Yelbeğen, Erlik Han ve son patron Kenevir Baba.
 
 | | Dokunmatik | Klavye |
 |---|---|---|
