@@ -19,7 +19,7 @@ export class Seat {
   boons: Inst[] = []; fusions: Inst[] = []; charms = new Set<string>(); bargains = new Set<string>(); bargainInst: Inst[] = [];
   stats: Stats = baseStats(); hooks: HookList = emptyHooks(); run: RunStats = newRunStats();
   offer: Offer | null = null; offerReq: OfferReq | null = null; pending: OfferReq[] = []; offerT = 0;
-  pity = 0; rerolls = 0; charmTaken = false; revives = 0; ankaRegion = -1;
+  pity = 0; rerolls = 0; charmTaken = false; revives = 0; ankaRegion = -1; /** can kapılarından kazanılan azami can */ vigor = 0;
   pickLog: string[] = []; lastPick: Card | null = null;
   birds: Bird[] = []; stars: { x: number; y: number; t: number }[] = []; starN = 0; orbitA = 0; orbitT = 0; blizzard = 0; edgeTick = 0;
   twin = { x: 0, y: 0, px: 0, py: 0, ang: 0, swing: 0 };

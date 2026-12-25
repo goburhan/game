@@ -9,7 +9,7 @@ export interface NetEvents {
 }
 const ERR: Record<string, string> = {
   yok: 'Bu kodla açık bir oda yok.', dolu: 'Oda dolu. Bir odaya en çok 4 kişi girer.', yer: 'Sunucu dolu. Biraz sonra yeniden dene.',
-  cok: 'Çok fazla yanlış kod denendi. Biraz bekle.', bitti: 'Oda kapanmış.', ag: 'Oda sunucusuna ulaşılamadı.', kayip: 'Bağlantı geri gelmedi.',
+  cok: 'Çok fazla yanlış kod denendi. Biraz bekle.', bitti: 'Oda kapanmış.', ag: 'Oda sunucusu çalışmıyor. Oyunu bilgisayarda “npm run play” ile aç, terminalde yazan adresten gir.', kayip: 'Bağlantı geri gelmedi.',
 };
 const KEY = 'kut.oda', PATIENCE = 90_000;
 export function serverUrl(): string {

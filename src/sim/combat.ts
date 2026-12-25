@@ -89,7 +89,7 @@ export function hurtPlayer(w: World, base: number, src: string, dir: number): bo
   if (w.phase !== 'fight' || base <= 0 || p.hp <= 0) return false;
   if (p.dashT > 0 || p.iframes > 0 || p.act === 'ult') return false;
   if (p.act === 'charge' && w.charms.has('g_kalkan')) { w.emit('reflect', p.x, p.y); p.iframes = 0.25; return false; }
-  let dmg = base * w.enemyDmg * (WEAPONS[w.weapon].frail ?? 1);
+  let dmg = Math.min(p.maxHp * TUNE.hitCap, base * w.enemyDmg * (WEAPONS[w.weapon].frail ?? 1));
   if (p.shield > 0) {
     const s = Math.min(p.shield, dmg);
     p.shield -= s; dmg -= s;

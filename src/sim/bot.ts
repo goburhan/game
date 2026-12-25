@@ -31,7 +31,7 @@ export class Bot {
     if (fallen) { const f = fallen.player; if (hypot(f.x - p.x, f.y - p.y) > 50) this.go(w, f.x, f.y); i.attack = true; if (p.hp > p.maxHp * 0.3) return i; }
     if (w.phase === 'doors') {
       const s = w.springAt;
-      const d = s && !s.used ? s : [...w.doors].sort((a, b) => rank(b.reward) - rank(a.reward))[0];
+      const d = s && !s.used ? s : [...w.doors].sort((a, b) => rank(b.reward, w) - rank(a.reward, w))[0];
       if (d) this.go(w, d.x, d.y);
       return i;
     }
@@ -87,4 +87,5 @@ export class Bot {
     return null;
   }
 }
-const rank = (k: string): number => ({ boon: 5, elite: 6, charm: 7, bargain: 2, heal: 1, ember: 0 })[k] ?? 0;
+// can kapısını iki odada bir seçer
+const rank = (k: string, w: World): number => k === 'hp' ? (w.room % 2 ? 6.5 : 3) : ({ boon: 5, elite: 6, charm: 7, bargain: 2, heal: 1, ember: 0 })[k] ?? 0;

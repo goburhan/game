@@ -5,7 +5,7 @@ export type Slot = 'attack' | 'special' | 'dash' | 'ult';
 export type BoonSlot = Slot | 'passive';
 export type Rarity = 0 | 1 | 2 | 3;
 export type WeaponId = 'kilic' | 'hancer' | 'gurz' | 'asa';
-export type RewardKind = 'boon' | 'charm' | 'heal' | 'ember' | 'bargain' | 'elite';
+export type RewardKind = 'boon' | 'charm' | 'heal' | 'ember' | 'bargain' | 'elite' | 'hp';
 export type EnemyKind =
   | 'kormos' | 'cor' | 'hortlak' | 'kozcu' | 'boynuzlu' | 'balbal' | 'albasti' | 'kuzgun' | 'davulcu' | 'yarik'
   | 'kukla' | 'golge' | 'tepegoz' | 'yelbegen' | 'erlik' | 'ikiz';
@@ -174,14 +174,14 @@ export interface RunConfig {
 }
 export interface SeatSave {
   hp: number; gauge: number; boons: SavedInst[]; fusions: SavedInst[]; charms: string[]; bargains: string[]; pity: number; rerolls: number;
-  charmTaken: boolean; revives: number; ankaRegion: number; stats: RunStats; pickLog: string[]; gone: boolean; birds: { kind: 'kus' | 'buz'; life: number; pow: number }[];
+  charmTaken: boolean; revives: number; ankaRegion: number; /** can kapılarından gelen azami can */ vigor?: number; stats: RunStats; pickLog: string[]; gone: boolean; birds: { kind: 'kus' | 'buz'; life: number; pow: number }[];
 }
 
 export interface RunSave {
   cfg: RunConfig; rng: number; crng: number; room: number; stage: 'room' | 'spring' | 'boss';
   reward: RewardKind; god: GodId | null; hp: number; gauge: number; boons: SavedInst[]; fusions: SavedInst[];
   charms: string[]; bargains: string[]; gods: GodId[]; pity: number; rerolls: number; ember: number;
-  charmTaken: boolean; revives: number; ankaRegion: number; shadowDone: boolean; layout: number;
+  charmTaken: boolean; revives: number; ankaRegion: number; vigor?: number; shadowDone: boolean; layout: number;
   stats: RunStats; pickLog: string[]; begun: boolean; seats?: SeatSave[];
 }
 export interface RunStats { time: number; kills: number; maxHit: number; maxCombo: number; killer: string; perfects: number; shadowBeaten: boolean; rooms: number }

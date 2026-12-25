@@ -47,12 +47,23 @@ Tasarım belgesinde üç silah var; uzaktan vuran kam asası istek üzerine ekle
 - Oda aralarında dünya kayıttan yeniden kurulur. Kopan oyuncu buradan döner; bir cihaz ayrı düşerse aynı yolla onarılır.
 - Hiçbir şey ortak oyuna özel bir motor değil: tek kişilik koşu da tek koltuklu aynı dünya. Birlikte oynanan koşu tek kişilik kaydı bozmaz.
 - Kod dört harf; birbirine karışan harfler (I, İ, O, Ö gibi) kullanılmaz. Çok sayıda yanlış kod deneyen bağlantı kapatılır.
-- Kişi başına düşman sayısı %70, canı %55, hasarı %20 artar; aynı anda saldırabilen düşman 2, sahnedeki sınır 11, Usta 1 artar. Patron canı kişi başına %120 artar, vuruşu artmaz.
+- Kişi başına düşman sayısı %70, canı %40, hasarı %8 artar; aynı anda saldırabilen düşman 1, sahnedeki sınır 11, Usta 1 artar. Patron canı kişi başına %95 artar, vuruşu artmaz. (Oyun genel olarak zorlaşınca kişi başı artışlar kısıldı.)
 - Düşen oyuncu elenmez: arkadaşı yanında durarak kaldırır, oda bitince de kalkar. Beklemek uzun sürmesin diye.
 - Lütuf seçimi 30, kapı seçimi 5 saniyeyle sınırlı; biri dalarsa ötekiler takılmaz.
 - Odalar en ve boyca 1,9 kat, patron odaları 1,4 kat büyüdü. Savaş yokken yürüyüş 1,4 kat hızlı, kapılar oyuncuların yakınında açılır; geniş odada boş yol yürünmesin diye.
 - Geniş odada kamera oyuncuyu izler; ekran dışındaki düşman ve arkadaşlar kenarda okla gösterilir.
 - Karanlık katmanı %80–86’dan %36’ya indi, oyuncunun ışığı büyüdü, duvar boylarına meşale kondu. Zemin renkleri de açıldı.
+
+## Daha sert koşu ve can kapısı (25 Aralık 2026)
+- Kalabalık oyuncuyu iterek kendi vuruşlarının önünden kaçırıyordu; duran oyuncuya bile saldırıların %95’i değmiyordu. Artık oyuncu değil, düşman itilir.
+- Taban can 100 yerine 70. Eksiği koşu içinde can kapılarından kapatılır: bölgesine göre +15, +20 ya da +25 azami can ve 25 can iyileşme. Kapı sık çıkar, her bölgenin üçüncü odasından önce kesindir.
+- Her odada düşman hasarı %11, canı %18, saldırı sıklığı %5, yürüyüşü %1,2 artar. Son odada düşman ilk odadakinin yaklaşık 2,8 katı vurur (önce 1,7).
+- Aynı anda saldırabilen düşman 5’ten başlar, 10’a çıkar. En az 0,45 saniyelik uyarı kuralı durur.
+- Tek vuruş azami canın %55’inden çoğunu götürmez; tam canla kimse tek darbede ölmez.
+- Yelbeğen 1,35, Erlik 1,7 kat sert vurur. Tepegöz aynı kaldı, çünkü can azaldığı için zaten zorlaştı.
+- Gürz darbeyi %20 hafif alır: yavaş silah sık vuran kalabalıkta geride kalıyordu.
+- “Kalbin” pazarlığı azami canı 60’a değil, yarıya indirir.
+- Kapıların altında ne verdikleri yazar.
 
 ## Koşu
 - İlk teklif yalnızca saldırı, özel ya da atılma lütfu verir. İlk güç hemen elde hissedilsin diye.

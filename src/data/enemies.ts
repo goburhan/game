@@ -11,7 +11,7 @@ export const ENEMIES: Record<EnemyKind, EnemyDef> = {
   hortlak: { name: 'Hortlak', hp: 36, dmg: 9, speed: 104, r: 16, mass: 1.3, cost: 1, killer: 'bir Hortlak', lore: 'Mezarından yarım kalkmış. İçi Çor dolu; devrilince belli oluyor.' },
   kozcu: { name: 'Közcü', hp: 20, dmg: 7, speed: 100, r: 14, mass: 1, cost: 1, killer: 'bir Közcü', lore: 'Uzaktan köz atar. Yakınına gelinmesinden hiç hoşlanmaz.' },
   boynuzlu: { name: 'Boynuzlu', hp: 52, dmg: 13, speed: 92, r: 20, mass: 2, cost: 2, killer: 'bir Boynuzlu', lore: 'Dümdüz gider. Duvarla arası bu yüzden bozuk.' },
-  balbal: { name: 'Balbal', hp: 80, dmg: 15, speed: 62, r: 21, mass: 4, cost: 2, killer: 'bir Balbal', lore: 'Bin yıldır nöbette. Kimse ona işin bittiğini söylemedi.' },
+  balbal: { name: 'Balbal', hp: 80, dmg: 13, speed: 62, r: 21, mass: 4, cost: 2, killer: 'bir Balbal', lore: 'Bin yıldır nöbette. Kimse ona işin bittiğini söylemedi.' },
   albasti: { name: 'Albastı', hp: 34, dmg: 9, speed: 115, r: 14, mass: 1, cost: 2, killer: 'Albastı', lore: 'Gözünü kırptığında yanındadır. Kırpmasan da yanındadır.' },
   kuzgun: { name: 'Kuzgun', hp: 7, dmg: 4, speed: 200, r: 9, mass: 0.5, flying: true, cost: 0.4, pack: 5, killer: 'bir kuzgun sürüsü', lore: 'Tek başına ciddiye alınmaz. Hiç tek başına gelmez.' },
   davulcu: { name: 'Davulcu', hp: 38, dmg: 0, speed: 88, r: 16, mass: 1.4, cost: 2, killer: 'bir Davulcu', lore: 'Vurdukça yandaşlarına kalkan verir. Önce onu sustur.' },

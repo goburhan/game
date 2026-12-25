@@ -3,7 +3,7 @@ import type { World } from '../sim/world';
 import { pent, type AudioEngine } from './engine';
 
 /** Yalnız sahibinin duyduğu sesler. */
-const OWN = new Set(['hurt', 'heal', 'dropTaken', 'perfectDodge', 'ultReady', 'offer', 'boonPicked', 'dash', 'birdDive', 'shieldGain']);
+const OWN = new Set(['vigor', 'hurt', 'heal', 'dropTaken', 'perfectDodge', 'ultReady', 'offer', 'boonPicked', 'dash', 'birdDive', 'shieldGain']);
 /** Uzaktan, kısık duyulan sesler. */
 const FAR = new Set(['swing', 'spin', 'hit', 'kill', 'star', 'bolt', 'strike', 'explode', 'quake', 'freeze', 'shatter', 'pull', 'nova', 'ult', 'suret', 'throw', 'recall', 'shieldHit', 'reflect', 'teleport']);
 /** Oyun olaylarını sese çevirir. Üst üste binen aynı ses kısılır. */
@@ -89,6 +89,7 @@ export class Sfx {
       case 'headFall': E.tone('sawtooth', 190, 48, t, 0.01, 0.33, 0.5, o); break;
       case 'death': E.tone('sine', 110, 26, t, 0.004, 1.2, 1.7, o); [10, 7, 5, 3, 0].forEach((d, i) => E.tone('triangle', pent(d), pent(d), t + 0.2 + i * 0.16, 0.02, 0.17, 0.7, o)); break;
       case 'down': E.tone('sawtooth', 196, 49, t, 0.01, 0.3, 0.9, o); E.tone('sine', 98, 30, t, 0.004, 0.9, 0.8, o); break;
+      case 'vigor': [0, 5, 8, 12].forEach((d, i) => E.tone('sine', pent(d), pent(d), t + i * 0.08, 0.01, 0.24, 0.6, o)); break;
       case 'helped': [5, 8, 12].forEach((d, i) => E.tone('triangle', pent(d), pent(d), t + i * 0.07, 0.01, 0.18, 0.5, o)); break;
       case 'vote': E.tone('triangle', pent(7), pent(8), t, 0.01, 0.12, 0.14, o); break;
       case 'revive': for (let i = 0; i < 7; i++) E.tone('triangle', pent(i * 2), pent(i * 2), t + i * 0.05, 0.01, 0.18, 0.7, o); break;

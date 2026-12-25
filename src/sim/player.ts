@@ -106,7 +106,7 @@ function separate(w: World, p: Player): void {
   w.query(p.x, p.y, p.r * 0.6, (e) => {
     if (e.flying || e.dummy) return;
     const dx = p.x - e.x, dy = p.y - e.y, d = hypot(dx, dy) || 1, m = e.r + p.r * 0.6;
-    if (d < m) { const k = (m - d) * (e.boss ? 1 : 0.5); p.x += (dx / d) * k; p.y += (dy / d) * k; }
+    if (d < m) { const k = (m - d) * (e.boss ? 1 : TUNE.shove); p.x += (dx / d) * k; p.y += (dy / d) * k; if (!e.boss && e.mass < 50) { const q = (m - d) * 0.45; e.x -= (dx / d) * q; e.y -= (dy / d) * q; } }
   });
 }
 

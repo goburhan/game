@@ -32,6 +32,8 @@ Odaları küçük bir Node sunucusu tutar. Bir kişi sunucuyu çalıştırır, h
 3. Bir kişi **Arkadaşlarla oyna → Oda kur** der. Ötekiler dört harfli kodu yazar ya da oda sahibinin kopyalayıp gönderdiği bağlantıyı açar.
 4. Oda sahibi koşuyu başlatır.
 
+“Oda sunucusu çalışmıyor” yazısı çıkarsa oyun sunucusuz açılmıştır: dosyadan, düz bir web sitesinden ya da eski bir sekmeden. Terminaldeki adresi yeniden aç. `npm run dev` de odaları çalıştırır.
+
 Bilgisayar açık, terminal çalışır kalmalı. Adres açılmıyorsa Windows güvenlik duvarında Node.js’e özel ağ izni ver. Oyun önceden derlendiyse `npm start` yeter. Kapı numarasını `PORT` ortam değişkeni belirler (varsayılan 8080).
 
 ### İnternetten
@@ -49,10 +51,10 @@ Oyunu düz bir web sitesinde, odaları ayrı bir sunucuda tutmak istersen derler
 | | 1 kişi | 2 | 3 | 4 |
 |---|---|---|---|---|
 | Düşman sayısı | ×1 | ×1,7 | ×2,4 | ×3,1 |
-| Düşman canı | ×1 | ×1,55 | ×2,1 | ×2,65 |
-| Düşman hasarı | ×1 | ×1,2 | ×1,4 | ×1,6 |
+| Düşman canı | ×1 | ×1,4 | ×1,8 | ×2,2 |
+| Düşman hasarı | ×1 | ×1,08 | ×1,16 | ×1,24 |
 
-Patronların canı kişi başına ×1,2 artar (4 kişide ×4,6), vuruşları aynı kalır.
+Patronların canı her ek kişiyle neredeyse bir kat artar (4 kişide ×3,85), vuruşları aynı kalır.
 
 - Düşen arkadaşını, yanında birkaç saniye durarak kaldırırsın. Oda temizlenince düşenler kendiliğinden kalkar. Herkes düşerse koşu biter.
 - Herkes kendi lütfunu seçer. Kapıya yürüyen, o kapıya oy vermiş olur.
@@ -70,7 +72,7 @@ Patronların canı kişi başına ×1,2 artar (4 kişide ×4,6), vuruşları ayn
 | Tecelli | Davul düğmesi, dolunca | L |
 | Duraklat | Sağ üst | Esc |
 
-Kırmızı alan parladığı anda atılırsan **kusursuz kaçış** olur: zaman yavaşlar, sıradaki vuruşun iki kat işler. İki tanrıdan ikişer lütuf toplamak bir **Destan** uyandırır.
+Kırmızı alan parladığı anda atılırsan **kusursuz kaçış** olur: zaman yavaşlar, sıradaki vuruşun iki kat işler. Kapıların altında ne kazanacağın yazar; kalp kapısı azami canını kalıcı artırır. İki tanrıdan ikişer lütuf toplamak bir **Destan** uyandırır.
 
 ### Silahlar
 
@@ -78,7 +80,7 @@ Kırmızı alan parladığı anda atılırsan **kusursuz kaçış** olur: zaman 
 |---|---|
 | Kılıç “Ay Yarığı” | Dengeli, geniş yaylar |
 | Çift hançer “Kuzgunlar” | Çok hızlı, etkileri çabuk yığar |
-| Gürz “Dağ Kalbi” | Ağır ve yavaş, alan hasarı |
+| Gürz “Dağ Kalbi” | Ağır ve yavaş, alan hasarı; darbeyi daha hafif alır |
 | Kam asası “Yedigen” | Uzaktan yıldız atar, özel saldırı yıldızları bağlar; darbeyi daha ağır alır |
 
 ## Yayınlamak

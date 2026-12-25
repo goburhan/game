@@ -19,7 +19,7 @@ import { drawFx, drawNum, star4, zigzag, type Fx, type Num } from './trails';
 import { Cape, LOOKS, LOOK_SHADE, LOOK_YULA, SEAT_COLOR, drawYula, weaponPart, yulaState } from './yula';
 
 const SQ = TUNE.squash;
-export const REWARD_COLOR: Record<string, string> = { charm: '#f0c76a', heal: '#8df08a', ember: '#ffb347', bargain: '#b98aff', elite: '#ffe28a', boss: '#ffe28a', spring: '#7fe6ff' };
+export const REWARD_COLOR: Record<string, string> = { charm: '#f0c76a', hp: '#ff6a78', heal: '#8df08a', ember: '#ffb347', bargain: '#b98aff', elite: '#ffe28a', boss: '#ffe28a', spring: '#7fe6ff' };
 const DANGER = '#ff4a38', HOT = '#fff1e8';
 export interface SceneOpts { numbers: boolean; quality: number; calm: boolean }
 /** Başka bir oyuncudan gelse de herkesin ekranını etkileyen olaylar. */
@@ -111,6 +111,7 @@ export class Scene {
       case 'shatter': for (let i = 0; i < 9; i++) this.ps.add('chunk', e.x, e.y, 26, Math.random() * 6.28, 120 + Math.random() * 190, 120 + Math.random() * 130, 0.6, 7, i % 2 ? '#eafaff' : '#8fd0ea', 700, 1); this.push('puff', e.x, e.y, 0.2, '#eafaff', { r: 50 }); break;
       case 'birdSpawn': this.push('puff', e.x, e.y, 0.3, e.s === 'buz' ? '#d6f4ff' : '#ffb3e6', { r: 26 }); break;
       case 'heal': for (let i = 0; i < 9; i++) this.ps.add('glow', e.x + (Math.random() - 0.5) * 40, e.y + (Math.random() - 0.5) * 20, 4, 0, 0, 50 + Math.random() * 60, 0.8, 8, '#8df08a', 0, 0); this.nums.push({ x: e.x, y: e.y, v: e.v, t: 0, id: -2, crit: false, color: '#9dff9a', pop: 1, big: false }); break;
+      case 'vigor': this.push('nova', e.x, e.y, 0.7, '#ff6a78', { r: 240 }); this.push('pillar', e.x, e.y, 0.7, '#ff6a78', { r: 90 }); this.nums.push({ x: e.x, y: e.y - 34, v: 0, t: 0, id: -8, crit: false, color: '#ff9aa4', pop: 1, big: false, text: `+${e.v} azami can` }); break;
       case 'meteor': this.push('meteor', e.x, e.y, e.x2, '#ffb347', { r: e.v }); break;
       case 'pull': this.push('pull', e.x, e.y, 0.4, '#7dffb8', { r: e.v }); break;
       case 'nova': this.push('nova', e.x, e.y, 0.7, god ?? '#ffffff', { r: e.v }); this.setFlash(god ?? '#ffffff', e.v > 300 ? 0.3 : 0.1); if (e.heavy) cam.shake += 12; break;
@@ -215,7 +216,7 @@ export class Scene {
     w.arena.pillars.forEach((q, i) => see(q.x, q.y) && L.push({ y: q.y, f: () => drawPillar(c, w.region, q.x, q.y, q.r, i) }));
     this.torches.forEach((q, i) => see(q.x, q.y) && L.push({ y: q.y, f: () => drawTorch(c, q.x, q.y, w.region, this.time, i) }));
     for (const o of w.drops) L.push({ y: o.y, f: () => drawDrop(c, o.x, o.y, this.time + o.x, o.v > TUNE.drop.heal, o.t > TUNE.drop.life - 2 && Math.sin(o.t * 16) < 0 ? 0.35 : 1) });
-    w.doors.forEach((d, i) => L.push({ y: d.y, f: () => this.door(c, d, w.net ? team.filter((s) => s.vote === i) : []) }));
+    w.doors.forEach((d, i) => L.push({ y: d.y, f: () => this.door(c, d, doorText(d, w.region), w.net ? team.filter((s) => s.vote === i) : []) }));
     if (w.springAt) { const s = w.springAt; L.push({ y: s.y - 40, f: () => this.spring(c, s) }); }
     for (const k of this.corpses) L.push({ y: k.y, f: () => { c.save(); c.globalAlpha = 1 - k.t / 0.22; const s = 1 + k.t * 1.6; c.translate(k.x, k.y * SQ); c.scale(s, 1 / s); drawFoe(c, k.e, 0, 0, this.time); c.restore(); } });
     for (const e of w.enemies) { if (!e.alive || (!e.boss && !see(e.x, e.y))) continue; const x = lerp(e.px, e.x, a), y = lerp(e.py, e.y, a); L.push({ y: e.flying ? y + 12 : y, f: () => this.enemy(c, w, e, x, y, px, py) }); }
@@ -390,11 +391,12 @@ export class Scene {
     if (!p.down) { const k = Math.max(0, p.hp / p.maxHp); c.fillStyle = 'rgba(7,5,11,.9)'; c.fillRect(-25, 4, 50, 7); c.fillStyle = k < 0.3 ? '#ff4a38' : col; c.fillRect(-23, 6, 46 * k, 3); }
     c.restore();
   }
-  private door(c: Ctx, d: { x: number; y: number; reward: string; god: GodId | null; to: string }, votes: Seat[]): void {
+  private door(c: Ctx, d: { x: number; y: number; reward: string; god: GodId | null; to: string }, text: string, votes: Seat[]): void {
     const col = d.god ? GODS[d.god].color : d.to === 'spring' ? REWARD_COLOR.spring! : d.to === 'boss' ? '#ff9a6a' : REWARD_COLOR[d.reward] ?? '#fff', k = this.doorA, y = d.y * SQ;
     c.save(); c.translate(0, (1 - k) * 30); c.globalAlpha = k; drawGate(c, d.x, d.y, k, col); c.restore();
     const Y = y - 124 + Math.sin(this.time * 3 + d.x) * 3; c.globalAlpha = k; dot(c, d.x, Y, 23, INK); c.strokeStyle = col; c.lineWidth = 3.4; c.stroke(); if (d.reward === 'elite') { c.strokeStyle = '#ffe28a'; c.lineWidth = 2; c.setLineDash([6, 5]); c.beginPath(); c.arc(d.x, Y, 29, 0, 6.284); c.stroke(); c.setLineDash([]); }
     drawIcon(c, d.to === 'spring' ? 'spring' : d.to === 'boss' ? 'boss' : d.god ?? d.reward, d.x, Y, 30, col); if (d.reward === 'elite') drawIcon(c, 'elite', d.x + 21, Y + 18, 18, '#ffe28a'); c.globalAlpha = 1;
+    const u = this.cam.dpr / this.cam.S; c.save(); c.globalAlpha = k; c.translate(d.x, y + 20 * u); c.scale(u, u); c.textAlign = 'center'; c.textBaseline = 'alphabetic'; c.lineJoin = 'round'; c.font = '700 14px system-ui, "Segoe UI", Roboto, sans-serif'; c.lineWidth = 4; c.strokeStyle = 'rgba(7,5,11,.9)'; c.strokeText(text, 0, 0); c.fillStyle = col; c.fillText(text, 0, 0); c.restore();
     votes.forEach((s, i) => { const x = d.x + (i - (votes.length - 1) / 2) * 19; dot(c, x, Y + 37, 8, INK); dot(c, x, Y + 37, 5.6, SEAT_COLOR[s.i]!); });
   }
   private spring(c: Ctx, s: { x: number; y: number; used: boolean }): void {
@@ -427,5 +429,12 @@ export class Scene {
     if (w.phase === 'fight') for (const e of w.enemies) if (e.alive && !e.hidden && e.spawnT <= 0) mark(e.x, e.y, e.state === 'windup' ? '#ff4a38' : e.elite || e.boss ? '#ffe28a' : '#f0e6ff');
     if (w.phase === 'doors') for (const q of w.doors) mark(q.x, q.y, q.god ? GODS[q.god].color : REWARD_COLOR[q.reward] ?? '#fff');
   }
+}
+/** Kapının altında yazan ödül. */
+const DOOR_TEXT: Record<string, string> = { charm: 'Tılsım', ember: 'Köz', bargain: 'Pazarlık' };
+function doorText(d: { reward: string; god: GodId | null; to: string }, region: number): string {
+  if (d.to === 'boss') return 'Patron'; if (d.to === 'spring') return 'Pınar';
+  if (d.reward === 'hp') return `+${TUNE.vigor.add[region]} azami can`; if (d.reward === 'heal') return `${TUNE.reward.heal} can yenile`;
+  return d.god ? (d.reward === 'elite' ? `Usta · ${GODS[d.god].name}` : GODS[d.god].name) : DOOR_TEXT[d.reward] ?? '';
 }
 const y2 = (e: GameEvent): boolean => e.y2 > 0;

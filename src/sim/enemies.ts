@@ -20,7 +20,7 @@ export function go(w: World, e: Enemy, tx: number, ty: number, speed: number, dt
   if (d < 2) return;
   // geniş odada geride kalan koşarak yetişir
   const gap = hyp(w.player.x - e.x, w.player.y - e.y); if (gap > TUNE.chase.from) speed *= Math.min(TUNE.chase.max, 1 + (gap - TUNE.chase.from) / TUNE.chase.per);
-  dx /= d; dy /= d;
+  dx /= d; dy /= d; speed *= w.pace;
   // sütun ve çukurların çevresinden dolan
   if (!e.flying) for (const list of [w.arena.pillars, w.arena.pits]) for (const c of list) {
     const ox = e.x - c.x, oy = e.y - c.y, od = hyp(ox, oy), m = c.r + e.r + 26;
@@ -78,7 +78,7 @@ export function updateEnemies(w: World, dt: number): void {
         if (e.chill > 0 || (e.boss && e.slowT > 0)) ak *= 1 - cold.chillAtk;
         if (e.boss || e.kind === 'ikiz') stepBoss(w, e, dt * ak);
         else {
-          e.cd -= dt * ak; e.t += dt * (e.state === 'windup' ? ak : k);
+          e.cd -= dt * ak * w.rate; e.t += dt * (e.state === 'windup' ? ak : k);
           if (!e.dummy) AI[e.kind]?.(w, e, dt * k); else dummy(w, e);
         }
         if (e.trait === 'kalkan') { e.traitT -= dt * rate; if (e.traitT <= 0) { e.traitT = 6; e.maxShield = e.maxHp * 0.22; e.shield = e.maxShield; } }

@@ -6,7 +6,7 @@ export type EventType =
   | 'doorEnter' | 'bossIntro' | 'bossStart' | 'bossPhase' | 'bossDown' | 'bossSay' | 'teleport' | 'shoot' | 'throw'
   | 'recall' | 'quake' | 'charge' | 'ultReady' | 'drum' | 'wallHit' | 'headFall' | 'death' | 'revive' | 'victory'
   | 'fissure' | 'spin' | 'reflect' | 'dark' | 'egg' | 'spring' | 'shadowMeet' | 'lob' | 'edge' | 'streak' | 'drop' | 'dropTaken' | 'split' | 'star'
-  | 'down' | 'helped' | 'vote';
+  | 'down' | 'helped' | 'vote' | 'vigor';
 
 export interface GameEvent {
   type: EventType;

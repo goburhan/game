@@ -8,7 +8,7 @@ export interface ComboStep {
 export interface WeaponDef {
   id: WeaponId; name: string; epithet: string; desc: string; combo: ComboStep[]; moveMul: number;
   /** Uzaktan vuran silah: hedefe atılmaz, menzili mermininkidir. */ ranged?: boolean;
-  /** Alınan hasarın çarpanı: uzakta durabilmenin bedeli. */ frail?: number;
+  /** Alınan hasarın çarpanı: uzaktan vuran asa daha ağır, yavaş gürz daha hafif alır. */ frail?: number;
   special: { name: string; cd: number; dmg: number; r: number; wind: number };
 }
 const s = (dmg: number, wind: number, act: number, rec: number, range: number, arc: number, lunge: number, knock: number, heavy = false, shape: ComboStep['shape'] = 'arc', off = 0): ComboStep =>
@@ -26,7 +26,7 @@ export const WEAPONS: Record<WeaponId, WeaponDef> = {
     moveMul: 0.8, special: { name: 'Kuzgun Uçuşu', cd: 1.4, dmg: 12, r: 270, wind: 0.08 },
   },
   gurz: {
-    id: 'gurz', name: 'Gürz', epithet: 'Dağ Kalbi', desc: 'Ağır ve yavaş. Her vuruşu bir deprem.',
+    id: 'gurz', name: 'Gürz', epithet: 'Dağ Kalbi', desc: 'Ağır ve yavaş. Her vuruşu bir deprem. Darbeyi %20 hafif alırsın.', frail: 0.8,
     combo: [s(32, 0.19, 0.1, 0.2, 98, 2.9, 34, 360, true), s(50, 0.26, 0.1, 0.3, 88, 6.3, 48, 460, true, 'circle', 52)],
     moveMul: 0.5, special: { name: 'Yer Sarsıntısı', cd: 2.2, dmg: 30, r: 100, wind: 0 },
   },

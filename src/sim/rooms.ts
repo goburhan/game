@@ -127,9 +127,11 @@ export function rollDoors(rng: Rng, nextRoom: number, c: DoorCtx): { reward: Rew
   const first = pickGod([]);
   const doors: { reward: RewardKind; god: GodId | null }[] = [{ reward: 'boon', god: first }];
   const used: GodId[] = [first];
-  const n = rng.chance(0.55) ? 3 : 2;
+  // Can kapısı sık çıkar; her bölgenin üçüncü odasından önce kesindir.
+  const wantHp = idx === 2 || rng.chance(0.45), n = wantHp || rng.chance(0.55) ? 3 : 2;
   const wantCharm = region < 2 && !c.charmTaken && idx >= 1 && (idx >= 4 || rng.chance(0.4));
   if (wantCharm) doors.push({ reward: 'charm', god: null });
+  if (wantHp) doors.push({ reward: 'hp', god: null });
   while (doors.length < n) {
     const has = (k: RewardKind) => doors.some((d) => d.reward === k);
     const opts: [RewardKind, number][] = [

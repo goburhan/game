@@ -58,7 +58,7 @@ export class World {
   events: GameEvent[] = [];
   ember = 0; shadowDone = false;
   waves: EnemyKind[][] = []; waveI = 0; waveT = 0; eliteLeft = 0;
-  attackers = 0; hpScale = 1; dmgScale = 1; enemyDmg = 1; enemySpeed = 1; roomHp = 1;
+  attackers = 0; hpScale = 1; dmgScale = 1; enemyDmg = 1; enemySpeed = 1; roomHp = 1; /** saldırı sıklığı ve yürüyüş hızı, odaya göre */ rate = 1; pace = 1;
   freeze = 0; stopBudget: number = TUNE.hitstop.budget; slowT = 0; slowScale = 1;
   immortal = false; lastHurt = '';
   streak = 0; streakT = 0; addT = 0;
@@ -275,7 +275,7 @@ export class World {
     this.stats = s;
     if (s.dashCharges > before) p.dashCharges += s.dashCharges - before;
     p.dashCharges = Math.min(p.dashCharges, s.dashCharges);
-    p.maxHp = this.bargains.has('kalp') ? 60 : TUNE.player.hp + this.meta.hp;
+    p.maxHp = Math.round((TUNE.player.hp + this.meta.hp + this.cur.vigor) * (this.bargains.has('kalp') ? 0.5 : 1));
     p.hp = Math.min(p.hp, p.maxHp);
   }
   addBoon(id: string, rarity: Rarity, level = 1): Inst {
@@ -288,6 +288,8 @@ export class World {
     return i;
   }
   addFusion(id: string): void { if (!this.fusions.some((f) => f.id === id)) { this.fusions.push({ id, level: 1, rarity: 3, m: 1, n: 0, t: 0, a: 0 }); this.recompute(); } }
+  /** Azami canı koşu boyunca artırır, bir miktar da iyileştirir. */
+  addVigor(n: number): void { const p = this.player, b = p.maxHp; this.cur.vigor += n; this.recompute(); this.emit('vigor', p.x, p.y, { v: p.maxHp - b }); this.heal(TUNE.vigor.heal); }
   addCharm(id: string): void { this.charms.add(id); this.recompute(); }
   addBargain(id: string): void { if (this.bargains.has(id)) return; this.bargains.add(id); this.bargainInst.push({ id, level: 1, rarity: 3, m: 1, n: 0, t: 0, a: 0 }); this.recompute(); }
 
@@ -422,7 +424,8 @@ export class World {
       if (!this.freeView) { this.view.x = p.x; this.view.y = p.y; }
     });
     const n = this.room;
-    this.hpScale = (1 + TUNE.scale.hp * (n - 1)) * (1 + TC.hp * more); this.dmgScale = (1 + TUNE.scale.dmg * (n - 1)) * (1 + TC.dmg * more);
+    this.hpScale = (1 + TUNE.scale.hp * (n - 1)) * (1 + TC.hp * more); this.dmgScale = TUNE.scale.hit * (1 + TUNE.scale.dmg * (n - 1)) * (1 + TC.dmg * more);
+    this.rate = 1 + TUNE.scale.rate * (n - 1); this.pace = 1 + TUNE.scale.pace * (n - 1);
     this.enemyDmg = 1; this.enemySpeed = this.cfg.cile === 2 || this.cfg.cile === 5 ? 1.22 : 1;
     this.ventT = this.arena.vents.map((_, i) => 2.5 + i * 1.6);
     this.setPhase('intro');
@@ -486,7 +489,7 @@ export class World {
   spawnEnemy(kind: EnemyKind, x: number, y: number, delay: number, elite = false): Enemy {
     const d = ENEMIES[kind];
     const e: Enemy = this.pool.pop() ?? ({ thrownHit: [] as number[] } as unknown as Enemy);
-    const scaleHp = d.boss && kind !== 'golge' ? (TUNE.bossHp[kind] ?? 1) * (1 + TC.boss * (this.crew - 1)) : this.hpScale, scaleDmg = d.boss && kind !== 'golge' ? 1 : this.dmgScale;
+    const scaleHp = d.boss && kind !== 'golge' ? (TUNE.bossHp[kind] ?? 1) * (1 + TC.boss * (this.crew - 1)) : this.hpScale, scaleDmg = d.boss && kind !== 'golge' ? TUNE.bossDmg[kind] ?? 1 : this.dmgScale;
     Object.assign(e, {
       id: this.nextId++, kind, alive: true, x, y, px: x, py: y, kx: 0, ky: 0, r: d.r * (elite ? 1.25 : 1), mass: d.mass * (elite ? 1.8 : 1),
       hp: d.hp * scaleHp * (elite ? TUNE.elite.hp : 1), shield: 0, maxShield: 0, dmg: d.dmg * scaleDmg * (elite ? TUNE.elite.dmg : 1), speed: d.speed,
@@ -606,6 +609,7 @@ export class World {
       else if (r === 'charm') this.pending.push({ kind: 'charm' });
       else if (r === 'bargain') this.pending.push({ kind: 'bargain' });
       else if (r === 'heal') this.heal(TUNE.reward.heal);
+      else if (r === 'hp') this.addVigor(TUNE.vigor.add[this.region]!);
       if (this.idx === 4 && this.region < 2 && !this.charmTaken && r !== 'charm') this.pending.push({ kind: 'charm' });
     }
     this.nextOffer();
@@ -832,14 +836,14 @@ export class World {
     const s = (l: Inst[]): SavedInst[] => l.map((i) => ({ id: i.id, level: i.level, rarity: i.rarity, n: i.n }));
     const seats = this.net ? this.seats.map((o): SeatSave => ({
       hp: o.player.hp, gauge: o.player.gauge, boons: s(o.boons), fusions: s(o.fusions), charms: [...o.charms], bargains: [...o.bargains], pity: o.pity, rerolls: o.rerolls,
-      charmTaken: o.charmTaken, revives: o.revives, ankaRegion: o.ankaRegion, stats: { ...o.run }, pickLog: [...o.pickLog], gone: o.gone,
+      charmTaken: o.charmTaken, revives: o.revives, ankaRegion: o.ankaRegion, vigor: o.vigor, stats: { ...o.run }, pickLog: [...o.pickLog], gone: o.gone,
       birds: o.birds.filter((b) => b.active && !b.temp).map((b) => ({ kind: b.kind, life: b.life, pow: b.pow })),
     })) : undefined;
     return {
       ...(seats ? { seats } : {}),
       cfg: this.cfg, rng: this.rng.s, crng: this.crng.s, room: this.room, stage: this.stage, reward: this.reward, god: this.rewardGod,
       hp: this.player.hp, gauge: this.player.gauge, boons: s(this.boons), fusions: s(this.fusions), charms: [...this.charms], bargains: [...this.bargains],
-      gods: [...this.gods], pity: this.pity, rerolls: this.rerolls, ember: this.ember, charmTaken: this.charmTaken, revives: this.revives, ankaRegion: this.ankaRegion,
+      gods: [...this.gods], pity: this.pity, rerolls: this.rerolls, ember: this.ember, charmTaken: this.charmTaken, revives: this.revives, ankaRegion: this.ankaRegion, vigor: this.cur.vigor,
       shadowDone: this.shadowDone, layout: this.layout, stats: { ...this.run }, pickLog: [...this.pickLog], begun: this.begun,
     };
   }
@@ -860,7 +864,7 @@ export class World {
     this.charms = new Set(s.charms.filter((c) => CHARM_DEF[c])); 
     for (const b of s.bargains) if (BARGAIN_DEF[b]) this.addBargain(b);
     this.pity = s.pity; this.rerolls = s.rerolls; this.charmTaken = s.charmTaken; this.revives = s.revives;
-    this.ankaRegion = s.ankaRegion; this.run = { ...newRunStats(), ...s.stats }; this.pickLog = [...s.pickLog];
+    this.cur.vigor = Number.isFinite(s.vigor) ? s.vigor! : 0; this.ankaRegion = s.ankaRegion; this.run = { ...newRunStats(), ...s.stats }; this.pickLog = [...s.pickLog];
     this.recompute();
     this.player.hp = Math.min(this.player.maxHp, s.hp); this.player.gauge = s.gauge; this.player.dashCharges = this.stats.dashCharges;
   }
