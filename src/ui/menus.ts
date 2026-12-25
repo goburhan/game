@@ -4,7 +4,7 @@ import { CODEX_ENEMIES, ENEMIES } from '../data/enemies';
 import { FUSIONS } from '../data/fusions';
 import { GODS, GOD_IDS } from '../data/gods';
 import { CILE, NODES } from '../data/meta';
-import { REGIONS } from '../data/regions';
+import { REGIONS, ROOMS, VENT_NAMES } from '../data/regions';
 import { WEAPONS, WEAPON_IDS } from '../data/weapons';
 import { drawBoss, drawFoe, sampleFoe } from '../render/foes';
 import { svg } from '../render/icons';
@@ -18,7 +18,7 @@ export interface MenuHost {
   meta: Meta; hasRun: () => boolean; start: () => void; resume: () => void; camp: () => void; unpause: () => void; quit: () => void; buy: (id: string) => boolean; setWeapon: (w: WeaponId) => void; setCile: (n: number) => void; settings: () => void; tap: () => void; talk: () => string; title: () => void; friends: () => void;
 }
 export function killerName(src: string): string {
-  if (src === 'edge') return 'yerdeki kor'; if (src.startsWith('vent')) return ['kök közü', 'hortlak ateşi', 'düşen yıldız'][Number(src.slice(4))] ?? 'yer ateşi';
+  if (src === 'edge') return 'yerdeki kor'; if (src.startsWith('vent')) return VENT_NAMES[Number(src.slice(4))] ?? 'yer ateşi';
   return ENEMIES[src as EnemyKind]?.killer ?? 'karanlık';
 }
 /** Tam ekran paneller. Aynı anda yalnızca biri açıktır; ayarlar üstüne binebilir. */
@@ -102,12 +102,12 @@ export class Menus {
     const g = w.mainGod(), ids = [...w.fusions.map((f) => f.id), ...w.boons.map((b) => b.id), ...w.charms, ...w.bargains];
     p.append(el('div', 'song', `<div class="bars">${Array.from({ length: 22 }, (_, i) => `<i style="--d:${((i * 37) % 11) / 10}s;--c:${ids.length ? powerInfo(ids[i % ids.length]!).color : '#bfe9e2'}"></i>`).join('')}</div><b>Bu koşunun şarkısı</b>${g ? `<small>${GOD_IDS.filter((x) => w.godCount(x) > 0).map((x) => GODS[x].instrument).join(' · ')}</small>` : '<small>Yalnız davul</small>'}`));
     p.append(el('div', 'endpow', ids.map((id) => { const f = powerInfo(id); return `<span style="--c:${f.color}">${svg(f.icon)} ${f.def.name}</span>`; }).join('')));
-    p.append(el('div', 'stats', [['En yüksek vuruş', Math.round(r.maxHit)], ['En uzun kombo', r.maxCombo], ['Süre', clock(r.time)], ['Öldürme', r.kills], ['Kusursuz kaçış', r.perfects], ['Oda', `${Math.min(18, w.room)} / 18`]].map(([a, b]) => `<div><b>${b}</b><small>${a}</small></div>`).join('')));
+    p.append(el('div', 'stats', [['En yüksek vuruş', Math.round(r.maxHit)], ['En uzun kombo', r.maxCombo], ['Süre', clock(r.time)], ['Öldürme', r.kills], ['Kusursuz kaçış', r.perfects], ['Oda', `${Math.min(ROOMS, w.room)} / ${ROOMS}`]].map(([a, b]) => `<div><b>${b}</b><small>${a}</small></div>`).join('')));
     if (w.net) p.append(el('div', 'crew', w.seats.map((s) => `<div style="--c:${SEAT_COLOR[s.i]}"><b>${esc(s.cfg.name)}</b><span><em>${s.run.kills}</em> öldürme</span><span><em>${Math.round(s.run.maxHit)}</em> en sert vuruş</span></div>`).join('')));
     p.append(el('div', 'ember gain', `${svg('ember')}<b>+${ember}</b> köz`)); const f = el('div', 'pfoot'); f.append(room ? btn('big', 'Odaya dön', () => { this.h.tap(); room(); }) : btn('big', `${svg('reroll')} Tekrar`, () => { this.h.tap(); this.h.start(); }), btn('mid', 'Kampa dön', () => { this.h.tap(); this.h.camp(); })); p.append(f);
   }
 }
 function foePic(cv: HTMLCanvasElement, k: EnemyKind): void {
-  const c = cv.getContext('2d')!; const big = k === 'yelbegen' ? 0.52 : k === 'tepegoz' ? 0.52 : k === 'erlik' ? 0.72 : k === 'kuzgun' ? 2 : 1.35; c.setTransform(big, 0, 0, big, 75, k === 'yelbegen' ? 134 : 136); const e = sampleFoe(k);
+  const c = cv.getContext('2d')!; const big = k === 'yelbegen' ? 0.52 : k === 'tepegoz' ? 0.52 : k === 'kenevir' ? 0.43 : k === 'erlik' ? 0.72 : k === 'kuzgun' ? 2 : 1.35; c.setTransform(big, 0, 0, big, 75, k === 'yelbegen' ? 134 : 136); const e = sampleFoe(k);
   if (k === 'golge') { const s = yulaState(); s.look = LOOK_SHADE; s.face = 0.9; const cp = new Cape(); for (let i = 0; i < 30; i++) cp.update(0, -42, 1, 0.03, 1); drawYula(c, s, cp); } else if (BOSS_LINES[k]) { e.r = ENEMIES[k].r; drawBoss(c, e, 0, 0, 1.2, 60, 90); } else { e.r = ENEMIES[k].r; e.flying = !!ENEMIES[k].flying; drawFoe(c, e, 0, 0, 1.2); }
 }

@@ -36,7 +36,7 @@ export class Particles {
         c.save(); c.translate(X, Y); c.rotate(Math.atan2(vy, vx)); c.drawImage(streak(p.color), -l, -p.size / 2, l, p.size); c.restore();
       } else {
         c.save(); c.translate(X, Y); c.rotate(p.rot); c.fillStyle = p.color; const s = p.size * (p.k === 'smoke' ? 1.6 - q : 0.35 + q * 0.65);
-        if (p.k === 'smoke') { c.globalAlpha = q * 0.35; c.beginPath(); c.arc(0, 0, s, 0, 6.284); c.fill(); }
+        if (p.k === 'smoke') { c.globalAlpha = q * 0.5 * Math.min(1, p.t * 5); const r = s * 1.75; c.drawImage(glowSprite(p.color), -r, -r, r * 2, r * 2); }
         else if (p.k === 'leaf') { c.beginPath(); c.moveTo(-s, 0); c.quadraticCurveTo(0, -s * 0.7, s, 0); c.quadraticCurveTo(0, s * 0.7, -s, 0); c.fill(); }
         else { c.beginPath(); c.moveTo(-s, s * 0.5); c.lineTo(-s * 0.2, -s); c.lineTo(s, s * 0.2); c.closePath(); c.fill(); }
         c.restore();

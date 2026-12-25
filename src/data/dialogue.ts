@@ -25,6 +25,8 @@ export const DIALOGUE: Line[] = [
   L('yarik', 40, killed('yarik'), 'Yarığın tükürdüğü yerde durulmaz. Annen öğretmedi mi, ben öğreteyim.'),
   L('tepegoz', 50, killed('tepegoz'), 'Tepegöz’ün gözü yorulunca açılır. Sen de o zaman terbiyesizlik et.'),
   L('tepegoz2', 48, killed('tepegoz'), 'Koca adam, tek göz. Arkasına geçince seni göremez, ama göze vurmak için önünde ol.'),
+  L('kenevir', 50, killed('kenevir'), 'O yaprağın dumanına girilmez evladım. Şişeye bak, yere düşmeden sen çekil.'),
+  L('kenevir2', 48, killed('kenevir'), 'Kenevir Baba yaprağını yere serer, sen parmaklarının arasında dur. Bahçıvanlıktan bilirim.'),
   L('yelbegen', 50, killed('yelbegen'), 'Yedi baş, yedi ağız, bir tek akıl yok. Yine de biraz yaklaşmışsın galiba.'),
   L('yelbegen2', 48, killed('yelbegen'), 'Baş düştükçe kalanlar hızlanır. Sevinmek için acele etme.'),
   L('erlik', 52, killed('erlik'), 'Erlik’i gördün demek. Kapıdan bakıp dönmek de bir şeydir.'),
@@ -50,7 +52,7 @@ export const DIALOGUE: Line[] = [
   L('zaman', 45, deal('zaman'), 'Zamanını satmışsın, bir de erken döndün. Hesabı güzelmiş Erlik’in.'),
   L('iki', 36, (m) => (m.last?.fusions.length ?? 0) > 1, 'İki Destan birden mi? Ozanlar grev yapacak, bilesin.'),
   L('destan', 34, (m) => (m.last?.fusions.length ?? 0) === 1, 'Tanrıları barıştırmışsın. Ben iki komşuyu barıştıramadım.'),
-  L('yakin', 33, (m) => !!m.last && !m.last.won && m.last.room >= 13, 'Göğe değmişsin, saçında yıldız tozu var. Silme, dursun.'),
+  L('yakin', 33, (m) => !!m.last && !m.last.won && m.last.room >= 19, 'Göğe değmişsin, saçında yıldız tozu var. Silme, dursun.'),
   L('erken', 33, (m) => !!m.last && !m.last.won && m.last.room <= 3, 'Çabuk döndün. Bir şey mi unuttun, can gibi?'),
   L('zafer1', 97, (m) => m.wins === 1 && !!m.last?.won, 'Güneşi getirdin. Şimdi perdeleri de sen takarsın.'),
   L('zafer2', 65, (m) => m.wins > 1 && !!m.last?.won, 'Yine kazandın. Erlik yine çaldı; bu ikinizin arasında bir oyuna döndü.'),
@@ -78,6 +80,6 @@ export function pickLine(m: Meta): Line {
 }
 export const INTRO = ['Erlik Han Güneş’i çaldı, dünya ağacı Ulukayın yanıyor.', 'Sen Yula’sın. Köklerden göğe tırman, Güneş’i geri al.'];
 export const BOSS_LINES: Record<string, [string, string]> = {
-  tepegoz: ['Tepegöz', 'Köklerin tek gözlü bekçisi'], yelbegen: ['Yelbeğen', 'Yedi başlı ay yiyen'], erlik: ['Erlik Han', 'Güneş’i çalan'], golge: ['Bir önceki sen', ''],
+  tepegoz: ['Tepegöz', 'Köklerin tek gözlü bekçisi'], kenevir: ['Kenevir Baba', 'Gözleri kan çanağı, elinde şişesi'], yelbegen: ['Yelbeğen', 'Yedi başlı ay yiyen'], erlik: ['Erlik Han', 'Güneş’i çalan'], golge: ['Bir önceki sen', ''],
 };
 export const ERLIK_OPEN = ['Köklerden buraya kadar gelmişsin. Aşağısı daha rahattı.', 'Güneş mi? Gözümü alıyordu, ben de onu aldım.', 'Yine sen. Ölmeyi bir türlü ciddiye almıyorsun.'];

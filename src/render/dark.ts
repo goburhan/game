@@ -7,8 +7,8 @@ import { dot, glow, ink, makeCanvas, part, put, rgba, type Ctx } from './sprites
 
 const SQ = TUNE.squash;
 /** Bölgenin meşale rengi ve karanlığının koyuluğu. */
-export const TORCH = ['#ff8a3a', '#7fe0a0', '#c8a8ff'];
-const GLOOM = [0.36, 0.36, 0.36], TINT = ['7,2,4', '2,5,7', '5,3,11'];
+export const TORCH = ['#ff8a3a', '#c4f05a', '#7fe0a0', '#c8a8ff'];
+const GLOOM = [0.36, 0.34, 0.36, 0.36], TINT = ['7,2,4', '3,6,2', '2,5,7', '5,3,11'];
 
 /** Karanlık katmanı: küçük bir tuvalde biriken ışık delikleri, sahnenin üstüne büyütülerek serilir. */
 export class Darkness {

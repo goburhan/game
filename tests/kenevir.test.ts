@@ -1,0 +1,46 @@
+import { describe, expect, it } from 'vitest';
+import { ENEMIES } from '../src/data/enemies';
+import { BOSS_LINES } from '../src/data/dialogue';
+import { REGIONS, ROOMS, VENT_NAMES } from '../src/data/regions';
+import { TUNE } from '../src/data/tuning';
+import { Bot } from '../src/sim/bot';
+import { inHazard } from '../src/sim/objects';
+import { emptyInput } from '../src/sim/types';
+import { arenaWorld } from './helpers';
+
+describe('patron sırası', () => {
+  it('Tepegöz, Kenevir Baba, Yelbeğen, Erlik; her bölgenin sayıları tamam', () => {
+    expect(REGIONS.map((r) => r.boss)).toEqual(['tepegoz', 'kenevir', 'yelbegen', 'erlik']); expect(ROOMS).toBe(24);
+    expect(TUNE.vigor.add.length).toBe(REGIONS.length); expect(VENT_NAMES.length).toBe(REGIONS.length);
+    for (const r of REGIONS) { expect(TUNE.bossHp[r.boss]).toBeGreaterThan(0); expect(TUNE.bossDmg[r.boss]).toBeGreaterThan(0); expect(BOSS_LINES[r.boss]![0]).toBe(ENEMIES[r.boss].name); expect(r.rooms.length).toBe(5); expect(r.layouts.length).toBeGreaterThanOrEqual(4); }
+    REGIONS.forEach((r, i) => expect(arenaWorld(3, 'kilic', i * 6 + 6).boss!.kind).toBe(r.boss));
+  });
+});
+describe('Kenevir Baba', () => {
+  const watch = (cile: number, half: boolean, secs = 90): { atk: Set<string>; bottles: number; glass: number; shards: number } => {
+    const w = arenaWorld(12, 'kilic', 12, { cile }), o = { atk: new Set<string>(), bottles: 0, glass: 0, shards: 0 }, idle = emptyInput();
+    for (let i = 0; i < 60 * secs; i++) {
+      w.step(idle); if (half && w.phase === 'fight' && w.boss!.phase === 1) w.boss!.hp = w.boss!.maxHp * 0.49;
+      if (w.boss!.atkName) o.atk.add(w.boss!.atkName);
+      for (const e of w.events) { if (e.type === 'lob' && e.s === 'bira') o.bottles++; if (e.type === 'glass') o.glass++; if (e.type === 'shoot' && e.s === 'shard') o.shards++; } w.events.length = 0;
+    }
+    return o;
+  };
+  it('ilk evrede dört saldırı, ikincide fırıldak, çilede kasa', () => {
+    expect([...watch(0, false).atk].sort()).toEqual(['duman', 'sise', 'yaprak', 'yelpaze']);
+    expect([...watch(0, true).atk]).toContain('firildak'); expect([...watch(4, false).atk]).toContain('kasa');
+  });
+  it('şişe attığı yere düşüp kırılır, cam yalnız ikinci evrede saçılır', () => {
+    const a = watch(0, false), b = watch(0, true); expect(a.bottles).toBeGreaterThan(5); expect(a.glass).toBeGreaterThan(5); expect(a.shards).toBe(0); expect(b.shards).toBeGreaterThan(5);
+  });
+  it('yerdeki yaprağın parmakları vurur, araları güvenlidir', () => {
+    const w = arenaWorld(5, 'kilic', 12), idle = emptyInput(); let l: typeof w.hazards = [];
+    for (let i = 0; i < 60 * 90 && l.length < 7; i++) { w.step(idle); l = w.hazards.filter((h) => h.active && h.style === 'leaf'); }
+    expect(l.length).toBe(7); const [a, b] = [l[0]!, l[1]!], r = w.player.r * 0.5, at = (ang: number, d: number): boolean => l.some((h) => inHazard(h, a.x + Math.cos(ang) * d, a.y + Math.sin(ang) * d, r));
+    for (const d of [120, 180, 260, 340]) { expect(at(a.ang, d)).toBe(true); expect(at((a.ang + b.ang) / 2, d), `aralık ${d}`).toBe(false); }
+  });
+  it('bot onu yenebilir ve koşu üçüncü bölgeye sürer', () => {
+    const w = arenaWorld(4, 'gurz', 12), b = new Bot(0.8); for (let i = 0; i < 60 * 240 && w.room < 13; i++) { w.step(b.drive(w)); w.events.length = 0; }
+    expect(w.room).toBe(13); expect(REGIONS[w.region]!.id).toBe('bozkir');
+  });
+});

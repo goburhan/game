@@ -10,6 +10,9 @@ import { sin, cos, atan2, exp, hypot } from './dmath';
 // ───────── Tehlike alanları
 export const ringRadius = (h: Hazard): number => h.r + (h.r2 - h.r) * Math.max(0, Math.min(1, (h.t - h.windup) / (h.linger || 1)));
 
+/** Yaprak parmağının boyunca eni: dipte dar, ortada tam, uçta sivri. */
+export const leafWidth = (q: number): number => (q < 0.42 ? 0.12 + (0.88 * Math.max(0, q)) / 0.42 : Math.max(0.05, 1 - (q - 0.42) / 0.58));
+
 export function inHazard(h: Hazard, x: number, y: number, pr: number, rad = ringRadius(h)): boolean {
   const dx = x - h.x, dy = y - h.y, d = hypot(dx, dy);
   switch (h.shape) {
@@ -17,7 +20,7 @@ export function inHazard(h: Hazard, x: number, y: number, pr: number, rad = ring
     case 'cone': return d < h.r + pr && (d < 14 || Math.abs(angDiff(atan2(dy, dx), h.ang)) < h.arc / 2 + atan2(pr, d));
     case 'line': {
       const c = cos(h.ang), s = sin(h.ang), u = dx * c + dy * s, v = Math.abs(-dx * s + dy * c);
-      return u > -pr && u < h.len + pr && v < h.w / 2 + pr;
+      return u > -pr && u < h.len + pr && v < (h.w / 2) * (h.style === 'leaf' ? leafWidth(u / h.len) : 1) + pr;
     }
     case 'ring':
       if (h.gapW > 0 && Math.abs(angDiff(atan2(dy, dx), h.gap)) < h.gapW / 2) return false;

@@ -32,6 +32,7 @@ export function stepBoss(w: World, e: Enemy, dt: number): void {
 function restTime(w: World, e: Enemy): number {
   switch (e.kind) {
     case 'tepegoz': return e.phase === 2 ? 0.6 : 0.95;
+    case 'kenevir': return e.phase === 2 ? 0.55 : 0.85;
     case 'yelbegen': return 0.95 - (7 - e.heads) * 0.09;
     case 'erlik': return (e.phase === 2 ? 0.55 : 0.8) * (w.pact('zaman') ? 0.8 : 1);
     default: return 0.75;
@@ -47,6 +48,7 @@ function* phase2(w: World, e: Enemy): Script {
   e.state = 'roar'; e.atkT = 0;
   if (e.kind === 'erlik' && w.pact('kalp')) { e.hp = Math.min(e.maxHp, e.hp + e.maxHp * 0.15); w.say('Kalbin için teşekkürler. Güçlü çıktı.'); }
   if (e.kind === 'tepegoz') w.edgeTo = 120;
+  if (e.kind === 'kenevir') w.say('Dur, bir tane daha açayım. Şimdi başlıyoruz.');
   yield 1.2;
 }
 
@@ -60,9 +62,9 @@ function move(w: World, e: Enemy, dt: number): void {
   }
   if (e.state !== 'move') return;
   faceTo(e, p.x, p.y, 1 - exp(-dt * 7));
-  const near = e.kind === 'yelbegen' ? 190 : e.kind === 'tepegoz' ? 100 : e.kind === 'erlik' ? 150 : shadeWeapon(w, e) === 'asa' ? 200 : 90;
+  const near = e.kind === 'yelbegen' ? 190 : e.kind === 'tepegoz' ? 100 : e.kind === 'kenevir' ? 130 : e.kind === 'erlik' ? 150 : shadeWeapon(w, e) === 'asa' ? 200 : 90;
   if (d > near) go(w, e, p.x, p.y, e.speed * (e.phase === 2 ? 1.2 : 1), dt);
-  else if (e.kind !== 'tepegoz' && e.kind !== 'yelbegen') { const s = sin(e.age * 0.7) > 0 ? 1 : -1; go(w, e, e.x - (p.y - e.y) * s, e.y + (p.x - e.x) * s, e.speed * 0.6, dt); }
+  else if (e.kind !== 'tepegoz' && e.kind !== 'yelbegen' && e.kind !== 'kenevir') { const s = sin(e.age * 0.7) > 0 ? 1 : -1; go(w, e, e.x - (p.y - e.y) * s, e.y + (p.x - e.x) * s, e.speed * 0.6, dt); }
 }
 
 function pickAttack(w: World, e: Enemy): Script {
@@ -71,6 +73,7 @@ function pickAttack(w: World, e: Enemy): Script {
   let l: [string, number, (w: World, e: Enemy) => Script][];
   switch (e.kind) {
     case 'tepegoz': l = [['kaya', d > 140 ? 3 : 1.4, tRock], ['vur', d < 210 ? 3 : 1, tSlam], ['tut', d < 260 ? 2.4 : 0.5, tGrab], ['hucum', d > 150 ? 2.6 : 1, tCharge]]; if (extra) l.push(['bakis', 2, tGaze]); break;
+    case 'kenevir': l = [['sise', 3.2, kBottles], ['yaprak', d < 330 ? 3 : 1.4, kLeaf], ['duman', d < 300 ? 2.6 : 0.8, kSmoke], ['yelpaze', d > 140 ? 2.4 : 1.4, kFan]]; if (e.phase === 2) l.push(['firildak', 2.6, kReel]); if (extra) l.push(['kasa', 2, kCrate]); break;
     case 'yelbegen': l = [['isir', 3, yBite], ['ates', 2.4, yBreath], ['yagmur', 2.2, yRain], ['kuyruk', d < 200 ? 3.2 : 1, yTail]]; if (e.phase === 2) l.push(['zehir', 2.4, ySpit]); if (extra) l.push(['firtina', 2, yStorm]); break;
     case 'erlik': l = [['orak', 3.2, eScythe], ['golgeler', w.enemies.filter((o) => o.alive).length < 4 ? 1.8 : 0, eSummon], ['halka', 2.4, eRings], ['isin', 2.4, eBeams]]; if (e.phase === 2) l.push(['gunes', 2.6, eSun]); if (extra) l.push(['girdap', 2, eSpiral]); break;
     default: l = [['kombo', 3, gCombo], ['ozel', 1.8, gSpecial], ['tanri', 2, gGod]];
@@ -129,6 +132,88 @@ function* tGaze(w: World, e: Enemy): Script {
   const h = w.hazard(e, { shape: 'line', x: e.x, y: e.y, len: 700, w: 34, ang: e.ang, windup: 0.9, linger: 1.6, dmg: e.dmg, src: e.kind });
   h.spin = s * 1.15;
   for (let t = 0; t < 2.5; t += 0.05) { e.face = h.ang; yield 0.05; }
+}
+
+// ───────── Kenevir Baba
+/** Bir şişe: gölgesi düşeceği yeri gösterir, kırılınca köpüğü kısa süre yakar; ikinci evrede cam da saçar. */
+function bottle(w: World, e: Enemy, x: number, y: number, fly: number): void {
+  w.emit('lob', e.x, e.y, { x2: x, y2: y, v: fly, s: 'bira' });
+  w.hazard(null, { shape: 'circle', x, y, r: 60, windup: fly, linger: 0.5, dmg: e.dmg, src: e.kind, style: 'beer', then: () => {
+    w.emit('glass', x, y);
+    if (e.phase < 2 || !e.alive) return;
+    const a = w.crng.range(0, 1.25);
+    for (let i = 0; i < 5; i++) { const q = w.enemyShot(e, 'shard', a + i * 1.2566, 210, 9, e.dmg * 0.55); q.x = q.px = x + cos(q.ang) * 34; q.y = q.py = y + sin(q.ang) * 34; q.life = 0.85; }
+  } });
+}
+function* kBottles(w: World, e: Enemy): Script {
+  const n = e.phase === 2 ? 5 : 4;
+  for (let i = 0; i < n; i++) {
+    e.state = 'throw'; e.atkT = 0; e.dur = 0.42; faceTo(e, w.player.x, w.player.y, 1); tele(w, e);
+    const x = w.player.x + w.player.vx * 0.4, y = w.player.y + w.player.vy * 0.4;
+    bottle(w, e, x, y, 0.85);
+    // son şişe tek gelmez, iki yanı da kapatır
+    if (i === n - 1) { const a = aim(w, e) + Math.PI / 2; for (const s of [-1, 1]) { const bx = x + cos(a) * 125 * s, by = y + sin(a) * 125 * s; if (edgeDist(w.arena, bx, by) > 0) bottle(w, e, bx, by, 0.95); } }
+    yield 0.46;
+  }
+  yield 0.7;
+}
+/** Yere kendi biçiminde dev bir yaprak serer. Yedi parmak vurur, araları güvenlidir. */
+const FINGERS: [number, number][] = [[0, 430], [0.52, 390], [-0.52, 390], [1.1, 310], [-1.1, 310], [1.78, 200], [-1.78, 200]];
+function* kLeaf(w: World, e: Enemy): Script {
+  const waves = e.phase === 2 ? 3 : 2, a0 = aim(w, e);
+  for (let k = 0; k < waves; k++) {
+    e.state = 'cast'; e.atkT = 0; e.dur = 0.9; e.ang = e.face = k === 0 ? a0 : aim(w, e); tele(w, e);
+    // sonraki yaprak bir öncekinin boşluğuna döner
+    const turn = k % 2 ? 0.26 : 0;
+    for (const [a, len] of FINGERS) w.hazard(e, { shape: 'line', x: e.x, y: e.y, len, w: 56, ang: e.ang + turn + a, windup: 0.9, linger: 0.16, dmg: e.dmg * 1.1, style: 'leaf' });
+    yield 1.05;
+  }
+  yield 0.45;
+}
+/** Derin bir nefes çeker, sonra dumanı üfler; duman bir süre asılı kalır. */
+function* kSmoke(w: World, e: Enemy): Script {
+  e.state = 'inhale'; e.atkT = 0; e.dur = 0.95; e.ang = e.face = aim(w, e); tele(w, e);
+  const r = 340, puff = (a: number, windup: number): void => {
+    w.hazard(e, { shape: 'cone', x: e.x, y: e.y, r, ang: a, arc: 0.95, windup, linger: 0.5, dmg: e.dmg * 0.75, style: 'smoke', then: () => w.emit('smoke', e.x, e.y, { dir: a, v: r, x2: 0.95 }) });
+  };
+  puff(e.ang, 0.95); yield 0.95;
+  e.state = 'exhale'; e.atkT = 0; e.dur = 1.1;
+  if (e.phase === 2) { puff(e.ang + 1.15, 0.75); puff(e.ang - 1.15, 0.75); yield 0.75; }
+  yield 1.25;
+}
+/** Yedi parmağından yedi yaprak savurur; her yelpaze öncekinin arasından geçer. */
+function* kFan(w: World, e: Enemy): Script {
+  const n = e.phase === 2 ? 4 : 3;
+  for (let k = 0; k < n; k++) {
+    e.state = 'fan'; e.atkT = 0; e.dur = 0.5; e.ang = e.face = aim(w, e); tele(w, e);
+    yield k ? 0.4 : 0.55;
+    const c = k % 2 ? 6 : 7;
+    for (let i = 0; i < c; i++) w.enemyShot(e, 'leaf', e.ang + (i - (c - 1) / 2) * 0.27, 225, 12, e.dmg * 0.7);
+  }
+  yield 0.6;
+}
+/** Sarhoş fırıldak: duvardan duvara sekerek döner, her çarpışta bir şişe düşürür. */
+function* kReel(w: World, e: Enemy): Script {
+  for (let k = 0; k < 3; k++) {
+    e.state = 'aim'; e.atkT = 0; e.dur = 0.6; e.ang = e.face = aim(w, e) + (k ? w.crng.range(-0.2, 0.2) : 0); tele(w, e);
+    w.hazard(e, { shape: 'line', x: e.x, y: e.y, len: 620, w: 96, ang: e.ang, windup: 0.6, dmg: 0, visual: true });
+    yield 0.6;
+    e.state = 'charge'; e.n = 520; w.emit('charge', e.x, e.y, { s: e.kind });
+    for (let t = 0; t < 1.1 && (e.state as string) === 'charge'; t += 0.03) yield 0.03;
+    if ((e.state as string) === 'crash') { w.emit('wallHit', e.x, e.y, { dir: e.ang }); collide(w.arena, e, e.r, true); bottle(w, e, w.player.x, w.player.y, 0.8); }
+  }
+  e.state = 'dizzy'; yield 1.7;
+}
+/** Çile saldırısı: bir kasa şişe birden yağar. */
+function* kCrate(w: World, e: Enemy): Script {
+  e.state = 'roar'; e.atkT = 0; tele(w, e); w.say('Kasayla geldim!');
+  for (let i = 0; i < 12; i++) {
+    const a = w.crng.range(0, 6.28), r = i % 3 === 0 ? 0 : w.crng.range(90, 260);
+    const x = w.player.x + w.player.vx * 0.3 + cos(a) * r, y = w.player.y + w.player.vy * 0.3 + sin(a) * r;
+    if (edgeDist(w.arena, x, y) > 0) bottle(w, e, x, y, 0.95);
+    yield 0.16;
+  }
+  yield 0.9;
 }
 
 // ───────── Yelbeğen

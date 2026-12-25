@@ -7,7 +7,7 @@ import { BOSS_LINES, ERLIK_OPEN, INTRO, pickLine } from './data/dialogue';
 import { FUSION_BY_ID } from './data/fusions';
 import { GODS, GOD_IDS } from './data/gods';
 import { MAX_NODES, NODES, metaMods, spentLevels } from './data/meta';
-import { REGIONS } from './data/regions';
+import { REGIONS, ROOMS } from './data/regions';
 import { TUNE } from './data/tuning';
 import { Keyboard } from './input/keyboard';
 import { NetClient } from './net/client';
@@ -154,7 +154,7 @@ class Game {
 
   private finish(won: boolean, quit = false): void {
     const w = this.world!, m = this.meta, r = w.run; this.app.classList.remove('paused'); const room = w.net && this.net.inRoom && !quit; if (w.net && quit) this.net.leave();
-    const gain = Math.round(w.ember + TUNE.meta.base + (Math.min(18, w.room) - 1) * TUNE.meta.perRoom + (won ? TUNE.meta.win : 0)); m.ember += gain;
+    const gain = Math.round(w.ember + TUNE.meta.base + (Math.min(ROOMS, w.room) - 1) * TUNE.meta.perRoom + (won ? TUNE.meta.win : 0)); m.ember += gain;
     if (!w.net && (r.shadowBeaten || won)) m.shadow = null;
     if (w.net) { if (!won && !quit) m.deaths++; } else if (!won && !quit) { m.deaths++; const s = w.save(); m.shadow = { weapon: w.weapon, boons: s.boons, god: w.mainGod(), region: w.region, killer: r.killer }; }
     if (won) { m.wins++; m.cileMax = Math.min(5, Math.max(m.cileMax, w.cfg.cile + 1)); m.bestTime = m.bestTime ? Math.min(m.bestTime, r.time) : r.time; }
@@ -193,7 +193,7 @@ class Game {
         const k = w.boss!.kind, [n, s] = BOSS_LINES[k]!; this.know(m.foes, k); this.hud.bossName(n); this.hud.banner(n, e.type === 'shadowMeet' ? `Seni düşüren: ${killerName(e.s)}` : s, 2.3, 'bossin'); this.syncMusic(); break;
       }
       case 'bossStart': this.syncMusic(); if (e.s === 'erlik') { const said = BARGAINS.filter((b) => w.bargains.has(b.id)).map((b) => b.erlik); const list = said.length ? said : [ERLIK_OPEN[w.cfg.seed % ERLIK_OPEN.length]!]; list.forEach((t, i) => setTimeout(() => { if (this.world === w && w.phase === 'fight') this.hud.speak('Erlik Han', t, 2.9); }, i * 3000)); } break;
-      case 'bossSay': if (e.s !== 'eye' && e.s) this.hud.speak('Erlik Han', e.s); else if (!m.taught.includes('eye')) { m.taught.push('eye'); this.hud.hint('Gözü açıldı! <b>Önden vur</b>, iki kat hasar.', 3); } break;
+      case 'bossSay': if (e.s !== 'eye' && e.s) this.hud.speak(BOSS_LINES[w.boss?.kind ?? 'erlik']![0], e.s); else if (!m.taught.includes('eye')) { m.taught.push('eye'); this.hud.hint('Gözü açıldı! <b>Önden vur</b>, iki kat hasar.', 3); } break;
       case 'bossPhase': this.buzz([30, 40, 60]); this.syncMusic(); break;
       case 'bossDown': this.buzz([40, 30, 90]); this.syncMusic(); break;
       case 'enemySpawn': if (e.s !== 'kukla') { if (e.flag && !m.taught.includes('usta')) { m.taught.push('usta'); this.hud.hint('Halkalı düşman bir <b>Usta</b>. Üç kat dayanır.', 3.4); } this.know(m.foes, e.s as EnemyKind); } break;

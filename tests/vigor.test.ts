@@ -33,7 +33,7 @@ describe('can kapısı', () => {
 describe('oda oda artan zorluk', () => {
   it('her odada düşman daha sert, daha dayanıklı ve daha sık vurur', () => {
     const w = new World(cfg(2)); w.begin(); let last = [0, 0, 0, 0];
-    for (const r of [1, 2, 3, 4, 5, 7, 8, 9, 10, 11, 13, 14, 15, 16, 17]) { w.debugGoto(r, 'room'); const now = [w.dmgScale, w.hpScale, w.rate, w.pace]; now.forEach((v, i) => expect(v).toBeGreaterThan(last[i]!)); last = now; }
+    for (const r of [1, 2, 3, 4, 5, 7, 8, 9, 10, 11, 13, 14, 15, 16, 17, 19, 20, 21, 22, 23]) { w.debugGoto(r, 'room'); const now = [w.dmgScale, w.hpScale, w.rate, w.pace]; now.forEach((v, i) => expect(v).toBeGreaterThan(last[i]!)); last = now; }
   });
   it('kalabalık, duran oyuncuyu kendi vuruşunun önünden itmez', () => {
     for (const seed of [13, 39, 65, 78, 91]) {

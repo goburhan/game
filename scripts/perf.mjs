@@ -1,7 +1,7 @@
 // Başarım ve ses ölçümü: kalabalık odada kare süresi, etkin parçacık ve ses çıkış düzeyi. Kullanım: node scripts/perf.mjs [işlemci yavaşlatma çarpanı] [oda] [silah] [kişi]
 import { chromium } from 'playwright-core';
 import { preview } from 'vite';
-const rate = Number(process.argv[2] ?? 4), room = Number(process.argv[3] ?? 17), weapon = process.argv[4] ?? 'kilic', crew = Number(process.argv[5] ?? 1), PORT = 4190 + crew;
+const rate = Number(process.argv[2] ?? 4), room = Number(process.argv[3] ?? 23), weapon = process.argv[4] ?? 'kilic', crew = Number(process.argv[5] ?? 1), PORT = 4190 + crew;
 const s = await preview({ preview: { port: PORT, open: false }, logLevel: 'silent' }), b = await chromium.launch({ channel: 'chrome', args: ['--autoplay-policy=no-user-gesture-required'] });
 const cx = await b.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, hasTouch: true, isMobile: true }), p = await cx.newPage();
 await p.addInitScript((weapon) => localStorage.setItem('kut.meta', JSON.stringify({ v: 1, weapon, runs: 3, intro: true, taught: ['move', 'attack', 'dash'] })), weapon);

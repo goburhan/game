@@ -1,3 +1,4 @@
+import { ROOMS } from '../data/regions';
 import { WEAPON_IDS } from '../data/weapons';
 import type { RunSave, ShadowRecord, WeaponId } from '../sim/types';
 
@@ -52,7 +53,7 @@ export class Saves {
     const o = this.read(RUN);
     if (!isObj(o) || o.v !== SAVE_VERSION || !isObj(o.r)) return null;
     const r = o.r as unknown as RunSave;
-    const ok = Number.isInteger(r.room) && r.room >= 1 && r.room <= 18 && ['room', 'spring', 'boss'].includes(r.stage) && isObj(r.cfg) && WEAPON_IDS.includes(r.cfg.weapon) && isObj(r.cfg.meta)
+    const ok = Number.isInteger(r.room) && r.room >= 1 && r.room <= ROOMS && ['room', 'spring', 'boss'].includes(r.stage) && isObj(r.cfg) && WEAPON_IDS.includes(r.cfg.weapon) && isObj(r.cfg.meta)
       && [r.boons, r.fusions, r.charms, r.bargains, r.gods, r.pickLog].every(Array.isArray) && r.gods.length === 4 && isObj(r.stats) && [r.hp, r.gauge, r.rng, r.crng, r.ember, r.rerolls].every((n) => typeof n === 'number' && Number.isFinite(n)) && r.hp > 0
       && [...r.boons, ...r.fusions].every((b) => isObj(b) && typeof b.id === 'string' && [1, 2, 3].includes(b.level) && [0, 1, 2, 3].includes(b.rarity));
     return ok ? r : null;

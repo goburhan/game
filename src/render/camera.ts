@@ -31,7 +31,9 @@ export class Camera {
     x = Math.max(p.x - mx, Math.min(p.x + mx, x)); y = Math.max(p.y - 135, Math.min(p.y + 120, y));
     // yatay ekranda patronun yüzü can çubuğunun altında kalmasın
     if (this.w > this.h && w.boss?.alive && w.phase === 'fight') y -= 95 * Math.max(0, Math.min(1, (p.y + 60 - w.boss.y) / 100));
-    if (w.phase === 'bossIntro' && w.boss && w.phaseT > 0.25 && w.phaseT < 2) { x = p.x * 0.3 + w.boss.x * 0.7; y = this.h > this.w ? p.y * 0.25 + w.boss.y * 0.75 : w.boss.y - 40; }
+    // Kenevir Baba uzun: dik ekranda da gözleri çubuğun altına insin
+    if (this.h > this.w && w.boss?.alive && w.boss.kind === 'kenevir' && w.phase === 'fight') y -= 85 * Math.max(0, Math.min(1, (p.y + 40 - w.boss.y) / 140));
+    if (w.phase === 'bossIntro' && w.boss && w.phaseT > 0.25 && w.phaseT < 2) { x = p.x * 0.3 + w.boss.x * 0.7; y = this.h > this.w ? p.y * 0.25 + w.boss.y * 0.75 : w.boss.y - 40; if (w.boss.kind === 'kenevir') y -= 70; }
     return [x, y];
   }
   update(w: World, dt: number, zoomTo: number): void {

@@ -11,7 +11,7 @@ const until = (w: World, ok: () => boolean, max = 60 * 20): void => { for (let i
 
 describe('kalabalık', () => {
   it('oda kalabalık dolar ama sahnedeki düşman üst sınırı aşmaz', () => {
-    for (const room of [1, 5, 11, 17]) {
+    for (const room of [1, 5, 11, 17, 23]) {
       const w = arenaWorld(room, 'kilic', room); w.immortal = true; const b = new Bot(0.9); let most = 0;
       for (let i = 0; i < 60 * 60 && w.phase !== 'doors' && w.phase !== 'offer'; i++) { w.step(b.drive(w)); w.events.length = 0; most = Math.max(most, w.enemies.filter((e) => e.alive).length); }
       expect(most).toBeGreaterThanOrEqual(room === 1 ? 5 : 9); expect(most).toBeLessThanOrEqual(TUNE.wave.alive + 8);
@@ -47,7 +47,7 @@ describe('kalabalık', () => {
     expect(w.drops.length).toBe(0); expect(w.player.hp).toBeGreaterThanOrEqual(40 + TUNE.drop.elite - 0.01);
   });
   it('patronun yanına sürü çıkar, patron ölünce hepsi dağılır', () => {
-    for (const room of [6, 12, 18]) {
+    for (const room of [6, 12, 18, 24]) {
       const w = new World(cfg(room)); w.begin(); w.immortal = true; w.debugGoto(room, 'boss');
       until(w, () => w.enemies.some((e) => e.kind === 'cor'), 60 * 20); expect(w.enemies.filter((e) => e.kind === 'cor').length).toBeGreaterThanOrEqual(TUNE.bossAdds.n);
       slay(w, w.boss!); expect(w.enemies.filter((e) => e.alive).length).toBe(0); expect(w.phase).toBe('clear');

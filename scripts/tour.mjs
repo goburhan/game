@@ -7,7 +7,7 @@ const b = await chromium.launch({ channel: 'chrome', args: ['--autoplay-policy=n
 const cx = await b.newContext({ viewport: { width: W, height: H }, deviceScaleFactor: 2, hasTouch: true, isMobile: true });
 const p = await cx.newPage(); const errs = []; p.on('console', (m) => m.type() === 'error' && errs.push(m.text())); p.on('pageerror', (e) => errs.push(String(e)));
 p.setDefaultTimeout(4000);
-await p.addInitScript(() => { localStorage.setItem('kut.meta', JSON.stringify({ v: 1, ember: 300, nodes: { can: 2, davul: 1, hancer: 1 }, runs: 3, deaths: 2, intro: true, taught: ['move', 'attack', 'dash', 'ult', 'eye', 'usta'], known: ['u_attack', 'o_attack', 'f_yangin'], foes: ['kormos', 'kozcu', 'tepegoz', 'kuzgun', 'golge', 'erlik', 'yelbegen'], cileMax: 1, last: { killer: 'balbal', god: 'ulgen', bargains: [], room: 8, won: false, shadowBeaten: false, weapon: 'kilic', fusions: [] }, shadow: { weapon: 'kilic', region: 0, god: 'ulgen', killer: 'balbal', boons: [{ id: 'u_attack', level: 2, rarity: 1, n: 0 }, { id: 'o_dash', level: 1, rarity: 1, n: 0 }, { id: 'm_p1', level: 1, rarity: 0, n: 0 }] } })); });
+await p.addInitScript(() => { localStorage.setItem('kut.meta', JSON.stringify({ v: 1, ember: 300, nodes: { can: 2, davul: 1, hancer: 1 }, runs: 3, deaths: 2, intro: true, taught: ['move', 'attack', 'dash', 'ult', 'eye', 'usta'], known: ['u_attack', 'o_attack', 'f_yangin'], foes: ['kormos', 'kozcu', 'tepegoz', 'kuzgun', 'golge', 'erlik', 'yelbegen', 'kenevir'], cileMax: 1, last: { killer: 'balbal', god: 'ulgen', bargains: [], room: 8, won: false, shadowBeaten: false, weapon: 'kilic', fusions: [] }, shadow: { weapon: 'kilic', region: 0, god: 'ulgen', killer: 'balbal', boons: [{ id: 'u_attack', level: 2, rarity: 1, n: 0 }, { id: 'o_dash', level: 1, rarity: 1, n: 0 }, { id: 'm_p1', level: 1, rarity: 0, n: 0 }] } })); });
 await p.goto('http://localhost:4173/?debug=1&bot=1&seed=77');
 await p.waitForTimeout(900);
 const wait = (ms) => p.waitForTimeout(ms), shot = async (n) => { await p.screenshot({ path: `shots/${W}x${H}-${n}.png` }); }, want = (n) => !only || only.includes(n);
@@ -29,11 +29,11 @@ if (want('bargain')) { await ev(() => { const w = kut.debugWorld; w.pending = [{
 if (want('charm')) { await ev(() => { const w = kut.debugWorld; w.pending = [{ kind: 'charm' }]; w.nextOffer(); }); await wait(1300); await shot('charm'); await p.locator('.card').first().click(); await wait(300); }
 if (want('r1')) { await go(4); await shot('r1'); }
 if (want('r2')) { await setup(['u_attack', 'o_attack', 'u_dash']); await go(9, 'room', 4200); await shot('r2'); await go(10, 'room', 4200); await shot('r2b'); }
-if (want('r3')) { await setup(['m_attack', 'm_p1', 'y_dash', 'a_p1', 'a_special']); await go(15, 'room', 4500); await shot('r3'); await go(17, 'room', 5000); await shot('r3b'); }
+if (want('r3')) { await setup(['m_attack', 'm_p1', 'y_dash', 'a_p1', 'a_special']); await go(15, 'room', 4500); await shot('r3'); await go(21, 'room', 5000); await shot('r3b'); }
 if (want('shadow')) { await ev(() => { kut.debugWorld.shadowDone = false; }); await go(5, 'room', 1500); await shot('shadow'); await wait(3500); await shot('shadow2'); }
 if (want('spring')) { await go(6, 'spring', 1200); await shot('spring'); }
-for (const [n, r] of [['boss1', 6], ['boss2', 12], ['boss3', 18]]) if (want(n)) { await go(r, 'boss', 1500); await shot(n + 'i'); await wait(3300); await shot(n); await wait(1500); await shot(n + 'b'); }
-if (want('boss3')) { await ev(() => { const w = kut.debugWorld; w.boss.hp = w.boss.maxHp * 0.49; }); await wait(3600); await shot('boss3p2'); }
+for (const [n, r] of [['boss1', 6], ['boss2', 12], ['boss3', 18], ['boss4', 24]]) if (want(n)) { await go(r, 'boss', 1500); await shot(n + 'i'); await wait(3300); await shot(n); await wait(1500); await shot(n + 'b'); }
+if (want('boss4')) { await ev(() => { const w = kut.debugWorld; w.boss.hp = w.boss.maxHp * 0.49; }); await wait(3600); await shot('boss4p2'); }
 if (want('suret')) { await setup(['u_attack', 'u_dash', 'u_special', 'u_ult', 'u_p1']); await ev(() => { const w = kut.debugWorld; if (w.phase === 'fight') w.player.gauge = 1; }); await wait(1300); await shot('suret'); }
 if (want('pause')) { await p.getByRole('button', { name: 'Duraklat' }).click(); await wait(400); await shot('pause'); await tap('Devam'); }
 if (want('end')) { await ev(() => { const w = kut.debugWorld; w.immortal = false; w.boss = null; w.setPhase('fight'); w.player.hp = 0.1; w.revives = 0; w.fatal('balbal'); }); await wait(3300); await shot('end'); }

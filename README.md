@@ -63,6 +63,8 @@ Patronların canı her ek kişiyle neredeyse bir kat artar (4 kişide ×3,85), v
 
 ## Oynanış
 
+Koşu dört bölge ve 24 odadır; her bölgenin sonunda bir patron bekler: Tepegöz, Kenevir Baba, Yelbeğen, Erlik Han.
+
 | | Dokunmatik | Klavye |
 |---|---|---|
 | Yürü | Sol yarıya dokun, sürükle | WASD ya da oklar |
@@ -99,7 +101,7 @@ npm run build
 | `npm run build && npm run test:browser` | Kurulu Chrome’da üç ekran boyutunda dokunarak oynar |
 | `npm run build && npm run test:coop` | Üç Chrome penceresini aynı odada oynatır: kod, bağlantı, kopup dönme, kapılar, bitiş |
 | `npm run balance` | Botla koşu oynatıp süre ve güç ölçer |
-| `node scripts/perf.mjs 4` | İşlemciyi 4 kat yavaşlatıp kare hızını ölçer; `4 17 kilic 4` dört kişilik odayı dener |
+| `node scripts/perf.mjs 4` | İşlemciyi 4 kat yavaşlatıp kare hızını ölçer; `4 23 kilic 4` dört kişilik odayı dener |
 | `node scripts/full-run.mjs` | Tarayıcıda baştan zafere koşu oynatır |
 
 Adrese `?debug=1` eklenince FPS, oda atlama, lütuf verme, ölümsüzlük ve patrona gitme paneli açılır.

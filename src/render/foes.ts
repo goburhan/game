@@ -1,12 +1,13 @@
 import { TUNE } from '../data/tuning';
 import type { Enemy } from '../sim/types';
+import { drawKenevir } from './leaf';
 import { INK, dot, eye, glow, ink, line, part, put, shadow, type Ctx } from './sprites';
 
 const SQ = TUNE.squash;
 /** Her düşmanın kenar ışığı; siluetler bununla ayrışır. */
 export const FOE_COLOR: Record<string, string> = {
   kormos: '#c06a78', cor: '#e0583a', hortlak: '#9fc070', kozcu: '#ffb45a', boynuzlu: '#e0a860', balbal: '#a8d8c8', albasti: '#e6d2ff', kuzgun: '#8fb0ff', davulcu: '#f0cf72', yarik: '#f07ad0', kukla: '#9a8fd0',
-  golge: '#d58cff', ikiz: '#d58cff', tepegoz: '#ffb070', yelbegen: '#9fe07a', erlik: '#c9a0ff',
+  golge: '#d58cff', ikiz: '#d58cff', tepegoz: '#ffb070', kenevir: '#b4f05a', yelbegen: '#9fe07a', erlik: '#c9a0ff',
 };
 const P = {
   kBody: () => part('kb', 46, 46, 23, 32, (c) => { ink(c, 'M-13 8C-20-4-15-24 0-26S20-6 13 8C8 13-8 13-13 8Z', '#4a1f28', '#14070c', '#d07a80', -26, 12); line(c, 'M-7-10l4 4 3-5 3 5 4-4M-6 0h12', '#c8705e', 1.8); }),
@@ -237,6 +238,9 @@ export function drawBoss(c: Ctx, e: Enemy, x: number, y0: number, t: number, px:
     const dx = px - x, dy = py - y0, l = Math.hypot(dx, dy) || 1;
     eyeBall(c, face * 4 + ex0 * Math.cos(hr) - T_EYE.y * Math.sin(hr), hy + ex0 * Math.sin(hr) + T_EYE.y * Math.cos(hr), tired || e.state === 'gaze' ? 1 : 0.05 + 0.16 * Math.max(0, Math.sin(t * 0.9)), dx / l, dy / l, t);
     if (e.state === 'grab') { const a = Math.atan2(Math.sin(e.ang) * SQ, Math.cos(e.ang)), ex = k < 0.9 ? 0.75 : 2.6; put(c, B.tArm(), -44 * face, by - 46, face > 0 ? Math.PI - 1.1 : 1.1, 1, -face, fl); put(c, B.tArm(), Math.cos(a) * 24, by - 40 + Math.sin(a) * 18, a, ex, Math.cos(a) < 0 ? -1.15 : 1.15, fl); }
+  } else if (e.kind === 'kenevir') {
+    const dx = px - x, dy = py - y0, l = Math.hypot(dx, dy) || 1;
+    drawKenevir(c, { x, t, state: e.state, k, face, phase: e.phase, moving: e.moving, flash: fl, lookX: dx / l, lookY: dy / l, squash: e.squash, ang: e.ang });
   } else if (e.kind === 'yelbegen') {
     const br = Math.sin(t * 2) * 0.02;
     if (e.state === 'tail') { const a = e.ang - 1.75 + 3.5 * Math.max(0, (k - 0.6) / 0.4); c.strokeStyle = INK; c.lineCap = 'round'; c.lineWidth = 30; c.beginPath(); c.moveTo(0, -16); c.quadraticCurveTo(Math.cos(a - 0.6) * 110, Math.sin(a - 0.6) * 86 - 10, Math.cos(a) * 205, Math.sin(a) * 160); c.stroke(); c.strokeStyle = '#3f8a5c'; c.lineWidth = 21; c.stroke(); }

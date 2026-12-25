@@ -55,7 +55,7 @@ export const TUNE = {
   fusionNeed: 2, maxFusions: 2,
   rerolls: 2,
   taste: { time: 4, dummies: 6, hp: 26 },
-  /** Can kapısı: azami canı kalıcı artırır (bölgeye göre) ve bu kadar iyileştirir. */ vigor: { add: [15, 20, 25], heal: 25 },
+  /** Can kapısı: azami canı kalıcı artırır (bölgeye göre) ve bu kadar iyileştirir. */ vigor: { add: [15, 20, 20, 25], heal: 25 },
   reward: { heal: 30, ember: 14, spring: 25, decline: 25, regionHeal: 15 },
   meta: { base: 12, perRoom: 3, perBoss: 15, win: 60 },
   elite: { hp: 3, dmg: 1.15 },
@@ -67,7 +67,7 @@ export const TUNE = {
     orbitR: 74, orbitDmg: 8,
   },
   /** Patron hasarı = tablo hasarı × bu. */
-  bossDmg: { tepegoz: 1, yelbegen: 1.35, erlik: 1.7 } as Record<string, number>,
+  bossDmg: { tepegoz: 1, kenevir: 1, yelbegen: 1.65, erlik: 2 } as Record<string, number>,
   /** Patron canı = tablo canı × bu. 50–90 sn'lik savaş hedefini tutturur. */
-  bossHp: { tepegoz: 4.2, yelbegen: 3.7, erlik: 4.1 } as Record<string, number>,
+  bossHp: { tepegoz: 4.2, kenevir: 4.1, yelbegen: 4.4, erlik: 4.7 } as Record<string, number>,
 } as const;

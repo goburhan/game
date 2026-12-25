@@ -19,11 +19,12 @@ export const ENEMIES: Record<EnemyKind, EnemyDef> = {
   kukla: { name: 'Gölge kukla', hp: 26, dmg: 0, speed: 40, r: 14, mass: 1, cost: 0, killer: 'bir kukla', lore: '' },
   golge: { name: 'Gölgen', hp: 420, dmg: 12, speed: 170, r: 15, mass: 3, boss: true, cost: 0, killer: 'kendi gölgen', lore: 'Bir önceki sen. Aynı hatalar, daha kötü bir ruh hâli.' },
   tepegoz: { name: 'Tepegöz', hp: 1100, dmg: 15, speed: 62, r: 42, mass: 60, boss: true, cost: 0, killer: 'Tepegöz', lore: 'Tek gözü var ama seni iki kez görür. Gözü açıkken vur.' },
+  kenevir: { name: 'Kenevir Baba', hp: 1700, dmg: 15, speed: 58, r: 46, mass: 70, boss: true, cost: 0, killer: 'Kenevir Baba', lore: 'Yedi parmaklı dev yaprak. Gözleri kan çanağı, elindeki şişe hiç boşalmıyor.' },
   yelbegen: { name: 'Yelbeğen', hp: 2300, dmg: 16, speed: 40, r: 56, mass: 90, boss: true, cost: 0, killer: 'Yelbeğen', lore: 'Yedi baş, yedi ayrı fikir. Azaldıkça anlaşmaya başlarlar.' },
   erlik: { name: 'Erlik Han', hp: 3800, dmg: 20, speed: 95, r: 26, mass: 60, boss: true, cost: 0, killer: 'Erlik Han', lore: 'Yeraltının hanı. Güneş’i çaldı, şimdi gözü kamaşıyor.' },
   ikiz: { name: 'Çalınan gölgen', hp: 420, dmg: 12, speed: 150, r: 15, mass: 3, cost: 0, killer: 'sattığın gölge', lore: 'Pazarlıkta verdiğin gölge. Erlik ona iyi bakmış.' },
 };
-export const CODEX_ENEMIES: EnemyKind[] = ['kormos', 'cor', 'kozcu', 'hortlak', 'kuzgun', 'boynuzlu', 'balbal', 'davulcu', 'albasti', 'yarik', 'golge', 'tepegoz', 'yelbegen', 'erlik'];
+export const CODEX_ENEMIES: EnemyKind[] = ['kormos', 'cor', 'kozcu', 'hortlak', 'kuzgun', 'boynuzlu', 'balbal', 'davulcu', 'albasti', 'yarik', 'golge', 'tepegoz', 'kenevir', 'yelbegen', 'erlik'];
 export const TRAITS: Record<Exclude<EliteTrait, ''>, string> = {
   kalkan: 'Kalkanlı', patlak: 'Patlayan', hizli: 'Hızlı', halka: 'Halka saçan',
 };

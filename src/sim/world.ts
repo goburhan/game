@@ -2,7 +2,7 @@ import { BOON_BY_ID } from '../data/boons';
 import { BARGAINS } from '../data/bargains';
 import { ENEMIES } from '../data/enemies';
 import { FUSION_BY_ID, ankaWave } from '../data/fusions';
-import { PREVIEW_LAYOUT, REGIONS, SPRING_LAYOUT, VENT_NAMES } from '../data/regions';
+import { LAST_REGION, PREVIEW_LAYOUT, REGIONS, SPRING_LAYOUT, VENT_NAMES } from '../data/regions';
 import { GOD_IDS } from '../data/gods';
 import { TUNE } from '../data/tuning';
 import { CHARMS } from '../data/weapons';
@@ -781,7 +781,7 @@ export class World {
         break;
       case 'clear':
         if (this.phaseT > (this.stage === 'boss' ? 1.4 : 0.28)) {
-          if (this.stage === 'boss' && this.region === 2) { this.ember += TUNE.meta.perBoss; this.setPhase('won'); this.emit('victory', p.x, p.y); break; }
+          if (this.stage === 'boss' && this.region === LAST_REGION) { this.ember += TUNE.meta.perBoss; this.setPhase('won'); this.emit('victory', p.x, p.y); break; }
           this.orb = { x: this.orbAt.x, y: this.orbAt.y, t: 0, kind: this.stage === 'boss' ? 'boon' : this.reward, god: this.stage === 'boss' ? null : this.rewardGod };
           this.setPhase('orb'); this.emit('reward', this.orb.x, this.orb.y, { s: this.orb.god ?? this.orb.kind });
         }

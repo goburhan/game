@@ -4,6 +4,7 @@ import { FUSION_BY_ID } from '../src/data/fusions';
 import { TUNE } from '../src/data/tuning';
 import { boonValid, godCount, makeOffer, pendingFusion } from '../src/sim/offers';
 import { Rng } from '../src/sim/rng';
+import { ROOMS } from '../src/data/regions';
 import { buildWaves, enemyCount, rollDoors } from '../src/sim/rooms';
 import { World } from '../src/sim/world';
 import { WEAPON_IDS, cfg } from './helpers';
@@ -53,13 +54,13 @@ describe('kart üreticisi', () => {
 describe('odalar', () => {
   it('kapılar 2–3 tane, birbirinden farklı ödüllüdür', () => {
     const w = new World(cfg(1)); w.begin();
-    for (let s = 1; s < 800; s++) for (const n of [2, 4, 5, 8, 11, 14, 17]) {
+    for (let s = 1; s < 800; s++) for (const n of [2, 4, 5, 8, 11, 14, 17, 20, 23]) {
       const d = rollDoors(new Rng(s), n, { gods: w.gods, owned: { ulgen: 1, od: 0, ayaz: 0, yel: 2, umay: 0 }, charmTaken: s % 2 === 0, hpRatio: (s % 10) / 10, bargains: s % 7, cile: s % 6 });
       expect(d.length).toBeGreaterThanOrEqual(2); expect(d.length).toBeLessThanOrEqual(3); expect(new Set(d.map((x) => x.reward + x.god)).size).toBe(d.length);
     }
   });
   it('dalgalar boş değildir, düşman sayısı 22’den 64’e çıkar, tür sınırları tutar', () => {
-    expect(enemyCount(1)).toBe(22); expect(enemyCount(17)).toBeGreaterThanOrEqual(64);
-    for (let s = 1; s < 60; s++) for (let n = 1; n < 18; n++) { if (n % 6 === 0) continue; const v = buildWaves(new Rng(s), n); expect(v.length).toBeGreaterThan(0); expect(v.flat().length).toBeGreaterThanOrEqual(enemyCount(n)); for (const x of v) { expect(x.length).toBeGreaterThan(0); expect(x.length).toBeLessThanOrEqual(TUNE.wave.alive - 4); expect(x.filter((k) => k === 'davulcu').length).toBeLessThanOrEqual(1); expect(x.filter((k) => k === 'yarik' || k === 'balbal').length).toBeLessThanOrEqual(4); } }
+    expect(enemyCount(1)).toBe(22); expect(enemyCount(ROOMS - 1)).toBeGreaterThanOrEqual(64);
+    for (let s = 1; s < 60; s++) for (let n = 1; n < ROOMS; n++) { if (n % 6 === 0) continue; const v = buildWaves(new Rng(s), n); expect(v.length).toBeGreaterThan(0); expect(v.flat().length).toBeGreaterThanOrEqual(enemyCount(n)); for (const x of v) { expect(x.length).toBeGreaterThan(0); expect(x.length).toBeLessThanOrEqual(TUNE.wave.alive - 4); expect(x.filter((k) => k === 'davulcu').length).toBeLessThanOrEqual(1); expect(x.filter((k) => k === 'yarik' || k === 'balbal').length).toBeLessThanOrEqual(4); } }
   });
 });

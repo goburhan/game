@@ -86,6 +86,8 @@ export class Sfx {
       case 'bossIntro': case 'shadowMeet': E.tone('sawtooth', 55, 49, t, 0.35, 0.36, 1.7, o); E.tone('sine', 62, 34, t + 0.1, 0.005, 1.1, 1.1, o); E.tone('sine', 62, 30, t + 0.9, 0.005, 1.1, 1.1, o); break;
       case 'bossPhase': E.tone('sawtooth', 73, 36, t, 0.05, 0.4, 1.2, o); E.hiss('lowpass', 1900, 80, 1, t, 0.02, 0.8, 0.9, o); break;
       case 'bossDown': E.tone('sine', 82, 22, t, 0.004, 1.3, 1.9, o); E.hiss('lowpass', 3200, 60, 0.8, t, 0.004, 0.9, 1.5, o); [0, 3, 5, 7, 10].forEach((d, i) => E.tone('triangle', pent(d + 5), pent(d + 5), t + 0.5 + i * 0.09, 0.02, 0.17, 1.2, o)); break;
+      case 'glass': if (!(v = this.gate('glass', 0.08))) return; E.hiss('highpass', 5200, 2600, 1.2, t, 0.001, 0.4 * v, 0.2, o); for (let i = 0; i < 4; i++) E.tone('triangle', 2400 + Math.random() * 2600, 1900, t + i * 0.025, 0.001, 0.09 * v, 0.1, o); E.hiss('bandpass', 3800, 1500, 0.6, t + 0.05, 0.03, 0.14 * v, 0.55, o); break;
+      case 'smoke': if (!(v = this.gate('smoke', 0.2))) return; E.hiss('bandpass', 420, 1100, 0.8, t, 0.12, 0.5 * v, 1, o); break;
       case 'headFall': E.tone('sawtooth', 190, 48, t, 0.01, 0.33, 0.5, o); break;
       case 'death': E.tone('sine', 110, 26, t, 0.004, 1.2, 1.7, o); [10, 7, 5, 3, 0].forEach((d, i) => E.tone('triangle', pent(d), pent(d), t + 0.2 + i * 0.16, 0.02, 0.17, 0.7, o)); break;
       case 'down': E.tone('sawtooth', 196, 49, t, 0.01, 0.3, 0.9, o); E.tone('sine', 98, 30, t, 0.004, 0.9, 0.8, o); break;

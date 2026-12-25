@@ -1,8 +1,9 @@
 import { BOON_BY_ID } from '../data/boons';
 import { GODS } from '../data/gods';
+import { REGIONS } from '../data/regions';
 import { TUNE } from '../data/tuning';
 import type { GameEvent } from '../sim/events';
-import { ringRadius } from '../sim/objects';
+import { leafWidth, ringRadius } from '../sim/objects';
 import { comboStep } from '../sim/player';
 import { orbitAt } from '../sim/stars';
 import type { Enemy, GodId, Hazard, Proj, Zone } from '../sim/types';
@@ -13,8 +14,9 @@ import { Camera } from './camera';
 import { Darkness, Gore, TORCH, drawDrop, drawEyes, drawTorch, torchSpots } from './dark';
 import { FOE_COLOR, drawBoss, drawFoe } from './foes';
 import { drawIcon } from './icons';
+import { fingerPath, leafHazard } from './leaf';
 import { Particles } from './particles';
-import { INK, dot, glow, ink, makeCanvas, part, put, rgba, shadow, type Ctx } from './sprites';
+import { INK, dot, glow, ink, line, makeCanvas, part, put, rgba, shadow, type Ctx } from './sprites';
 import { drawFx, drawNum, star4, zigzag, type Fx, type Num } from './trails';
 import { Cape, LOOKS, LOOK_SHADE, LOOK_YULA, SEAT_COLOR, drawYula, weaponPart, yulaState } from './yula';
 
@@ -129,6 +131,8 @@ export class Scene {
       case 'teleport': this.push('puff', e.x, e.y, 0.35, e.s === 'yula' ? '#9ff5ea' : '#c9a0ff', { r: 60 }); if (e.s === 'yula') this.push('cut', e.x, e.y, 0.2, '#9ff5ea', { x2: e.x2, y2: e.y2 }); break;
       case 'throw': case 'recall': this.burst(e.x, e.y, 5, '#bff5ea', 240, 5, e.dir, 1); break;
       case 'lob': this.push('lob', e.x, e.y, e.v, '#ffffff', { x2: e.x2, y2: e.y2, s: e.s }); break;
+      case 'glass': this.push('puff', e.x, e.y, 0.3, '#ffc24a', { r: 60 }); cam.shake += 2; for (let i = 0; i < 9; i++) this.ps.add('chunk', e.x, e.y, 8, Math.random() * 6.28, 110 + Math.random() * 190, 120 + Math.random() * 150, 0.55, 5, i % 3 ? '#a85c22' : '#e01c26', 720, 1); this.burst(e.x, e.y, 9, '#fff0c0', 260, 5); break;
+      case 'smoke': if (this.opts.quality < 3) for (let i = 0; i < (this.opts.quality ? 14 : 26); i++) this.ps.add('smoke', e.x, e.y, 34, e.dir + (Math.random() - 0.5) * e.x2, 160 + Math.random() * e.v * 1.6, 8 + Math.random() * 20, 0.9 + Math.random() * 0.7, 26 + Math.random() * 20, i % 4 ? '#cfe0b0' : '#9fb87c', 0, 1.7); break;
       case 'fissure': this.push('fissure', e.x, e.y, 0.9, this.atkColor(w), { dir: e.dir }); break;
       case 'drum': this.push('nova', e.x, e.y, 0.4, '#8a7038', { r: e.v }); break;
       case 'wallHit': cam.shake += e.heavy ? 14 : 6; for (let i = 0; i < 10; i++) this.ps.add('chunk', e.x, e.y, 20, Math.random() * 6.28, 90 + Math.random() * 150, 130, 0.6, 7, '#a08a90', 700, 1); break;
@@ -184,7 +188,8 @@ export class Scene {
     if (!this.mini && this.opts.quality < 2 && Math.random() < dt * 9) {
       const v = this.cam.view, x = v.x + (Math.random() - 0.5) * v.hw * 2.2, y = v.y + (Math.random() - 0.5) * v.hh * 2, r = w.region;
       if (r === 0 || this.bossAlt) this.ps.add('glow', x, y, 0, Math.random() * 6, 14, 34 + Math.random() * 40, 2.4, 4 + Math.random() * 3, '#ff8a3a', 0, 0.2);
-      else if (r === 1) this.ps.add('glow', x, y, 18, Math.random() * 6, 18, 5, 2.6, 5, '#e8e08a', 0, 0.1);
+      else if (REGIONS[r]!.id === 'duman') { if (Math.random() < 0.5) this.ps.add('smoke', x, y, 10, Math.random() * 6, 16, 12, 3.2, 34, '#a8c088', 0, 0.2); else this.ps.add('glow', x, y, 10, Math.random() * 6, 16, 12, 2.8, 5, Math.random() < 0.5 ? '#d0ff7a' : '#d89aff', 0, 0.1); }
+      else if (REGIONS[r]!.id === 'bozkir') this.ps.add('glow', x, y, 18, Math.random() * 6, 18, 5, 2.6, 5, '#e8e08a', 0, 0.1);
       else this.ps.add('leaf', x, y, 150, 0.4, 34, -44, 3, 5, Math.random() < 0.5 ? '#ffe9a8' : '#e0a84a', 0, 0);
     }
   }
@@ -309,6 +314,7 @@ export class Scene {
       c.beginPath();
       if (h.shape === 'circle') c.arc(0, 0, h.r * g, 0, 6.284);
       else if (h.shape === 'cone') { c.moveTo(0, 0); c.arc(0, 0, h.r * g, h.ang - h.arc / 2, h.ang + h.arc / 2); c.closePath(); }
+      else if (h.style === 'leaf') leafHazard(c, h.len * g, h.w, h.ang, leafWidth);
       else { const cs = Math.cos(h.ang), sn = Math.sin(h.ang), l = h.len * g, w = h.w / 2; c.moveTo(-sn * w, cs * w); c.lineTo(cs * l - sn * w, sn * l + cs * w); c.lineTo(cs * l + sn * w, sn * l - cs * w); c.lineTo(sn * w, -cs * w); c.closePath(); }
     };
     if (h.shape === 'ring') {
@@ -316,7 +322,7 @@ export class Scene {
       c.lineCap = 'butt'; for (const [w, col, m] of [[h.w * 1.5, DANGER, 0.28], [h.w * 0.8, DANGER, 0.85], [h.w * 0.26, HOT, 1]] as const) { c.strokeStyle = rgba(col, al * m); c.lineWidth = hot ? w : w * (0.3 + 0.5 * k); if (!hot) c.setLineDash([22, 12]); c.beginPath(); c.arc(0, 0, Math.max(1, R), a0, a1); c.stroke(); }
       c.setLineDash([]); if (!hot) { c.strokeStyle = rgba(HOT, 0.4 * k); c.lineWidth = 2; for (let i = 0; i < 10; i++) { const a = a0 + ((a1 - a0) * (i + 0.5)) / 10, d = h.r2 > h.r ? 1 : -1; c.beginPath(); c.moveTo(Math.cos(a) * (R + d * 16), Math.sin(a) * (R + d * 16)); c.lineTo(Math.cos(a) * (R + d * 34), Math.sin(a) * (R + d * 34)); c.stroke(); } }
     } else if (hot && h.linger > 0) {
-      shape(1); c.fillStyle = rgba(DANGER, h.style === 'fire' ? 0.6 : 0.8); c.fill(); c.strokeStyle = HOT; c.lineWidth = 4; c.stroke();
+      shape(1); c.fillStyle = h.style === 'beer' ? 'rgba(236,150,40,.62)' : h.style === 'smoke' ? 'rgba(150,176,104,.42)' : rgba(DANGER, h.style === 'fire' ? 0.6 : 0.8); c.fill(); if (h.style === 'beer') this.foam(c, h); c.strokeStyle = h.style === 'beer' || h.style === 'smoke' ? DANGER : HOT; c.lineWidth = 4; c.stroke();
     } else if (!hot) {
       shape(1); c.fillStyle = rgba(DANGER, h.visual ? 0.13 : 0.2); c.fill();
       shape(h.shape === 'line' ? 1 : Math.max(0.04, k)); c.fillStyle = rgba(DANGER, (h.shape === 'line' ? k * 0.4 : 0.34) + pulse * 0.25); c.fill();
@@ -325,6 +331,8 @@ export class Scene {
     c.restore();
     if (hot && h.linger > 0 && h.style === 'fire') { c.globalCompositeOperation = 'lighter'; const cx = h.x + (h.shape === 'cone' ? Math.cos(h.ang) * h.r * 0.55 : 0), cy = h.y + (h.shape === 'cone' ? Math.sin(h.ang) * h.r * 0.55 : 0); glow(c, cx, cy * SQ - 10, (h.shape === 'cone' ? 150 : h.r * 1.4), '#ff6a4a', 0.7); c.globalCompositeOperation = 'source-over'; }
   }
+  /** Kırılan şişeden yayılan köpük. */
+  private foam(c: Ctx, h: Hazard): void { for (let i = 0; i < 11; i++) { const a = i * 2.4, r = h.r * Math.sqrt((i + 0.5) / 11) * 0.9; dot(c, Math.cos(a) * r, Math.sin(a) * r, 5 + ((i * 7) % 6) + Math.sin(this.time * 9 + i) * 1.5, 'rgba(255,246,214,.75)'); } }
   /** Yerdeki yıldızlar ve aralarındaki soluk çizgi: özel saldırının izleyeceği yol. */
   private stars(c: Ctx, w: World): void {
     const l = w.stars, full = l.length >= TUNE.asa.max, col = this.atkColor(w, 'special'), t = this.time;
@@ -355,7 +363,7 @@ export class Scene {
   }
   private proj(c: Ctx, w: World, q: Proj, x: number, y: number): void {
     const Y = y * SQ - 18, r = Math.atan2(Math.sin(q.ang) * SQ, Math.cos(q.ang));
-    if (q.hostile) { c.fillStyle = 'rgba(3,2,8,.4)'; c.beginPath(); c.ellipse(x, y * SQ, q.r * 1.1, q.r * 0.5, 0, 0, 6.284); c.fill(); c.globalCompositeOperation = 'lighter'; glow(c, x, Y, q.r * 2.7, DANGER, 0.9); c.globalCompositeOperation = 'source-over'; dot(c, x, Y, q.r * 0.95, DANGER); dot(c, x, Y, q.r * 0.55, HOT); return; }
+    if (q.hostile) { c.fillStyle = 'rgba(3,2,8,.4)'; c.beginPath(); c.ellipse(x, y * SQ, q.r * 1.1, q.r * 0.5, 0, 0, 6.284); c.fill(); c.globalCompositeOperation = 'lighter'; glow(c, x, Y, q.r * 2.7, DANGER, 0.9); c.globalCompositeOperation = 'source-over'; if (q.kind === 'leaf') { put(c, part('kvp', 52, 34, 20, 17, (g) => { g.save(); g.rotate(Math.PI / 2); g.translate(0, 14); ink(g, fingerPath(40, 11, 4), '#ff8a5a', '#c41a1c', '#fff1e8', -40, 0, 2.6, 1.8); line(g, 'M0-4V-34', '#7a0a10', 1.8); g.restore(); }), x, Y, r + Math.sin(q.age * 14) * 0.12); return; } dot(c, x, Y, q.r * 0.95, DANGER); dot(c, x, Y, q.r * 0.55, HOT); return; }
     c.save(); c.translate(x, Y); c.rotate(r); c.globalCompositeOperation = 'lighter';
     if (q.kind === 'wind' || q.kind === 'crescent') { const col = q.kind === 'wind' ? '#7dffb8' : '#9ff5ea', R = q.r; for (const [k, a, cc] of [[1.25, 0.35, col], [1, 0.85, col], [0.55, 0.95, '#ffffff']] as const) { c.fillStyle = rgba(cc, a); c.beginPath(); c.moveTo(-R * 0.35, -R); c.quadraticCurveTo(R * 0.75 * k, 0, -R * 0.35, R); c.quadraticCurveTo(R * (0.75 * k - 0.55 * k), 0, -R * 0.35, -R); c.fill(); } glow(c, 0, 0, R * 1.2, col, 0.5); }
     else if (q.kind === 'ice' || q.kind === 'shard') { c.globalCompositeOperation = 'source-over'; const p = part('spear', 48, 18, 24, 9, (g) => { ink(g, 'M-18 0L-8-5L20 0L-8 5Z', '#ffffff', '#7cc4e6', '#ffffff', -5, 5, 1.8); }); put(c, p, 0, 0, 0, 1.1, 1.1); c.globalCompositeOperation = 'lighter'; glow(c, 0, 0, 20, q.kind === 'shard' ? '#8fd3ff' : '#d6f4ff', 0.6); }

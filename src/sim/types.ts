@@ -8,7 +8,7 @@ export type WeaponId = 'kilic' | 'hancer' | 'gurz' | 'asa';
 export type RewardKind = 'boon' | 'charm' | 'heal' | 'ember' | 'bargain' | 'elite' | 'hp';
 export type EnemyKind =
   | 'kormos' | 'cor' | 'hortlak' | 'kozcu' | 'boynuzlu' | 'balbal' | 'albasti' | 'kuzgun' | 'davulcu' | 'yarik'
-  | 'kukla' | 'golge' | 'tepegoz' | 'yelbegen' | 'erlik' | 'ikiz';
+  | 'kukla' | 'golge' | 'tepegoz' | 'kenevir' | 'yelbegen' | 'erlik' | 'ikiz';
 export type EliteTrait = '' | 'kalkan' | 'patlak' | 'hizli' | 'halka';
 export type DmgSrc =
   | 'attack' | 'special' | 'dash' | 'ult' | 'lightning' | 'burn' | 'fire' | 'ice' | 'wind' | 'bird'
@@ -69,7 +69,7 @@ export interface Hazard {
 }
 
 export type ProjKind =
-  | 'ember' | 'rock' | 'wind' | 'ice' | 'shard' | 'feather' | 'dagger' | 'crescent' | 'spit' | 'orb' | 'star' | 'comet';
+  | 'ember' | 'rock' | 'wind' | 'ice' | 'shard' | 'feather' | 'dagger' | 'crescent' | 'spit' | 'orb' | 'star' | 'comet' | 'leaf';
 export interface Proj {
   active: boolean; kind: ProjKind; hostile: boolean;
   x: number; y: number; px: number; py: number; vx: number; vy: number; ang: number; r: number;

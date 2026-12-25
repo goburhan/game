@@ -1,6 +1,6 @@
 import { ENEMIES } from '../data/enemies';
 import { GOD_IDS } from '../data/gods';
-import { REGIONS, type LayoutDef } from '../data/regions';
+import { REGIONS, ROOMS, type LayoutDef } from '../data/regions';
 import { TUNE } from '../data/tuning';
 import { Rng } from './rng';
 import type { Arena, Door, EnemyKind, GodId, RewardKind } from './types';
@@ -77,7 +77,7 @@ export const regionOf = (n: number): number => Math.floor((n - 1) / 6);
 export const indexOf = (n: number): number => (n - 1) % 6;
 
 export function enemyCount(n: number, crew = 1): number {
-  return Math.round((TUNE.count.from + ((TUNE.count.to - TUNE.count.from) * (n - 1)) / 16) * (1 + TUNE.coop.count * (crew - 1)));
+  return Math.round((TUNE.count.from + ((TUNE.count.to - TUNE.count.from) * (n - 1)) / (ROOMS - 2)) * (1 + TUNE.coop.count * (crew - 1)));
 }
 
 /** Odanın dalgaları. Her dalga düşman türü listesidir. */

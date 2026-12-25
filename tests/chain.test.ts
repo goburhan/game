@@ -8,7 +8,7 @@ import { WEAPON_IDS, arenaWorld, fight } from './helpers';
 
 /** Oyunda mümkün olandan da kalabalık: her lütuf 3. seviye Efsane, bütün Destanlar, tılsımlar ve pazarlıklar. */
 describe('etki zinciri en kalabalık yapıda sonlanır', () => {
-  for (const wp of WEAPON_IDS) for (const room of [14, 18]) it(`${wp}, oda ${room}`, () => {
+  for (const wp of WEAPON_IDS) for (const room of [20, 24]) it(`${wp}, oda ${room}`, () => {
     const w = arenaWorld(11, wp, room);
     for (const b of BOONS) { w.boons.push({ id: b.id, level: 3, rarity: 3, m: 1, n: 0, t: 0, a: 0 }); }
     for (const f of FUSIONS) w.addFusion(f.id);

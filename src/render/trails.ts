@@ -1,4 +1,5 @@
 import { TUNE } from '../data/tuning';
+import { bottlePart } from './leaf';
 import { drawNumber, glow, rgba, type Ctx } from './sprites';
 import { ghostPart } from './yula';
 import { put } from './sprites';
@@ -89,6 +90,7 @@ export function drawFx(c: Ctx, f: Fx, ground: boolean): void {
   if (f.kind === 'lob') {
     const X = f.x + (f.x2 - f.x) * q, G = (f.y + (f.y2 - f.y) * q) * SQ, z = (f.s === 'sun' ? 460 * (1 - q) : Math.sin(q * 3.1416) * 190 + 40 * (1 - q));
     c.fillStyle = 'rgba(3,2,8,.4)'; c.beginPath(); c.ellipse(X, G, 16, 7, 0, 0, 6.284); c.fill();
+    if (f.s === 'bira') { c.save(); c.translate(X, G - z); c.rotate((f.x2 < f.x ? -1 : 1) * q * 13 + f.seed); put(c, bottlePart(), 0, 0, 0, 1.05, 1.05); c.restore(); c.globalCompositeOperation = 'lighter'; glow(c, X, G - z, 40, '#ff5a3a', 0.4); c.globalCompositeOperation = 'source-over'; return; }
     if (f.s === 'rock') { c.save(); c.translate(X, G - z); c.rotate(q * 7); c.fillStyle = '#07050b'; c.beginPath(); for (let i = 0; i < 8; i++) { const a = i * 0.785, r = 26 + h(f.seed + i) * 7; c.lineTo(Math.cos(a) * r, Math.sin(a) * r); } c.closePath(); c.fill(); c.fillStyle = '#8a6a5e'; c.beginPath(); for (let i = 0; i < 8; i++) { const a = i * 0.785, r = 22 + h(f.seed + i) * 7; c.lineTo(Math.cos(a) * r, Math.sin(a) * r); } c.closePath(); c.fill(); c.fillStyle = 'rgba(255,220,180,.5)'; c.beginPath(); c.ellipse(-7, -9, 9, 6, 0.6, 0, 6.284); c.fill(); c.restore(); }
     else { c.globalCompositeOperation = 'lighter'; const col = f.s === 'seed' ? '#ff8ade' : '#ffcf5a'; glow(c, X, G - z, f.s === 'sun' ? 44 : 26, col, 1); glow(c, X, G - z, 12, '#ffffff', 1); c.globalCompositeOperation = 'source-over'; }
   }
