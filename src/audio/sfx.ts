@@ -3,7 +3,7 @@ import type { World } from '../sim/world';
 import { pent, type AudioEngine } from './engine';
 
 /** Yalnız sahibinin duyduğu sesler. */
-const OWN = new Set(['vigor', 'hurt', 'heal', 'dropTaken', 'perfectDodge', 'ultReady', 'offer', 'boonPicked', 'dash', 'birdDive', 'shieldGain']);
+const OWN = new Set(['vigor', 'hurt', 'heal', 'perfectDodge', 'ultReady', 'offer', 'boonPicked', 'dash', 'birdDive', 'shieldGain']);
 /** Uzaktan, kısık duyulan sesler. */
 const FAR = new Set(['swing', 'spin', 'hit', 'kill', 'star', 'bolt', 'strike', 'explode', 'quake', 'freeze', 'shatter', 'pull', 'nova', 'ult', 'suret', 'throw', 'recall', 'shieldHit', 'reflect', 'teleport']);
 /** Oyun olaylarını sese çevirir. Üst üste binen aynı ses kısılır. */
@@ -39,7 +39,6 @@ export class Sfx {
       }
       case 'streak': E.tone('sawtooth', 73, 110, t, 0.03, 0.22, 0.5, o); E.tone('sine', 98, 36, t, 0.003, 0.8, 0.5, o); break;
       case 'split': if (!(v = this.gate('split', 0.08))) return; E.hiss('bandpass', 700, 240, 2, t, 0.004, 0.34 * v, 0.2, o); break;
-      case 'dropTaken': if (!(v = this.gate('dropT', 0.06))) return; E.tone('sine', 330, 495, t, 0.008, 0.14 * v, 0.14, o); break;
       case 'kill': if (!(v = this.gate('kill', 0.05))) return; E.hiss('lowpass', 2400, 200, 1, t, 0.003, 0.42 * v, 0.24, o); E.tone('triangle', 320 * rnd, 60, t, 0.003, 0.34 * v, 0.2, o); break;
       case 'dash': if (ev.id) return; E.hiss('bandpass', 420, 2700, 0.9, t, 0.03, 0.42, 0.14, o); E.tone('sine', 260, 520, t, 0.01, 0.12, 0.1, o); break;
       case 'perfectDodge': E.tone('sine', 130, 32, t, 0.003, 1.1, 0.7, o); E.hiss('lowpass', 1400, 90, 1, t, 0.002, 0.6, 0.35, o); [0, 2, 4, 7].forEach((d, i) => E.tone('triangle', pent(d + 10), pent(d + 10), t + i * 0.035, 0.004, 0.16, 0.45, o)); break;

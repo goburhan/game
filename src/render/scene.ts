@@ -11,7 +11,7 @@ import type { Seat } from '../sim/seat';
 import type { World } from '../sim/world';
 import { drawGate, drawPillar, drawVoid, paintArena, type ArenaArt } from './arena';
 import { Camera } from './camera';
-import { Darkness, Gore, TORCH, drawDrop, drawEyes, drawTorch, torchSpots } from './dark';
+import { Darkness, Gore, TORCH, drawEyes, drawTorch, torchSpots } from './dark';
 import { FOE_COLOR, drawBoss, drawFoe } from './foes';
 import { drawIcon } from './icons';
 import { fingerPath, leafHazard, spinArrows, spinTrail } from './leaf';
@@ -146,7 +146,6 @@ export class Scene {
       case 'roomStart': this.reset(); if (!this.mini) this.gore.reset(w.arena); break;
       case 'split': this.push('puff', e.x, e.y, 0.3, '#a8ff6a', { r: 46 }); this.burst(e.x, e.y, 8, '#9fc070', 240, 6); break;
       case 'streak': this.push('nova', e.x, e.y, 0.5, '#ff4a38', { r: 120 + Math.min(200, e.v * 3) }); this.setFlash('#ff3a2a', 0.16); cam.shake += 4; break;
-      case 'dropTaken': this.push('puff', e.x, e.y, 0.25, '#ff2a3a', { r: 44 }); break;
       case 'egg': this.push('puff', e.x, e.y, 0.3, '#d6f4ff', { r: 30 }); break;
       default: break;
     }
@@ -220,7 +219,6 @@ export class Scene {
     const L = this.list, see = (x: number, y: number): boolean => this.mini || cam.sees(x, y, 130); L.length = 0;
     w.arena.pillars.forEach((q, i) => see(q.x, q.y) && L.push({ y: q.y, f: () => drawPillar(c, w.region, q.x, q.y, q.r, i) }));
     this.torches.forEach((q, i) => see(q.x, q.y) && L.push({ y: q.y, f: () => drawTorch(c, q.x, q.y, w.region, this.time, i) }));
-    for (const o of w.drops) L.push({ y: o.y, f: () => drawDrop(c, o.x, o.y, this.time + o.x, o.v > TUNE.drop.heal, o.t > TUNE.drop.life - 2 && Math.sin(o.t * 16) < 0 ? 0.35 : 1) });
     w.doors.forEach((d, i) => L.push({ y: d.y, f: () => this.door(c, d, doorText(d, w.region), w.net ? team.filter((s) => s.vote === i) : []) }));
     if (w.springAt) { const s = w.springAt; L.push({ y: s.y - 40, f: () => this.spring(c, s) }); }
     for (const k of this.corpses) L.push({ y: k.y, f: () => { c.save(); c.globalAlpha = 1 - k.t / 0.22; const s = 1 + k.t * 1.6; c.translate(k.x, k.y * SQ); c.scale(s, 1 / s); drawFoe(c, k.e, 0, 0, this.time); c.restore(); } });
@@ -260,7 +258,6 @@ export class Scene {
     for (const h of w.hazards) if (h.active) { const R = h.shape === 'line' ? h.len * 0.5 : h.shape === 'ring' ? 0 : h.r, k = h.shape === 'circle' ? 0 : 0.5; if (R) D.light(h.x + Math.cos(h.ang) * R * (h.shape === 'line' ? 1 : k), (h.y + Math.sin(h.ang) * R * (h.shape === 'line' ? 1 : k)) * SQ, R * 1.35 + 20, 0.75); else D.light(h.x, h.y * SQ, Math.max(h.r, h.r2) * 1.3, 0.6); }
     for (const o of w.projs) if (o.active) D.light(o.x, o.y * SQ - 18, 62, 0.8);
     for (const s of w.seats) for (const o of s.stars) D.light(o.x, o.y * SQ - 10, 58, 0.65);
-    for (const o of w.drops) D.light(o.x, o.y * SQ - 10, 46, 0.7);
     for (const z of w.zones) if (z.active) D.light(z.kind === 'wire' || z.kind === 'fireline' ? (z.x + z.x2) / 2 : z.x, (z.kind === 'wire' || z.kind === 'fireline' ? (z.y + z.y2) / 2 : z.y) * SQ, 60 + z.r * 1.5, 0.8);
     if (q < 3) for (const f of this.fx) { if (f.kind === 'ghost' || f.kind === 'scorch') continue; const k = 1 - f.t / f.life; D.light(f.x, f.y * SQ - 16, Math.min(330, 50 + f.r * 1.4), k * 0.9); if (f.kind === 'bolt') D.light(f.x2, f.y2 * SQ - 16, 90, k); }
     D.end(c, W, H); this.cam.apply(c);

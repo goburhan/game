@@ -30,7 +30,7 @@ export class Cards {
     o.cards.forEach((c, i) => box.append(this.card(w, c, i)));
     const foot = el('div', 'ofoot');
     if (o.canReroll) foot.append(btn('ghost', `${svg('reroll')} Yenile <b>${w.rerolls}</b>`, () => { if (this.locked()) return; if (this.send) { this.busy = true; this.send('reroll'); } else if (this.w!.reroll()) this.show(this.w!, true); }));
-    if (o.canDecline) foot.append(btn('ghost', o.kind === 'fusion' ? 'Şimdi değil, kartları göster' : o.cards.length ? 'Reddet <b>+25 can</b>' : 'Devam <b>+25 can</b>', () => { if (this.locked()) return; if (this.send) { this.busy = true; this.send('decline'); if (o.kind !== 'fusion') this.close(); return; } this.w!.decline(); if (this.w!.offer) this.show(this.w!); else this.close(); }));
+    if (o.canDecline) foot.append(btn('ghost', o.kind === 'fusion' ? 'Şimdi değil, kartları göster' : o.cards.length ? 'Reddet' : 'Devam', () => { if (this.locked()) return; if (this.send) { this.busy = true; this.send('decline'); if (o.kind !== 'fusion') this.close(); return; } this.w!.decline(); if (this.w!.offer) this.show(this.w!); else this.close(); }));
     r.append(foot); this.clock.textContent = ''; if (this.send) r.append(this.clock);
   }
   private card(w: World, c: Card, i: number): HTMLElement {

@@ -39,12 +39,11 @@ describe('kalabalık', () => {
     for (let i = 0; i < 60 * (TUNE.streak.window + 0.5); i++) w.step(idle);
     expect(w.streak).toBe(0);
   });
-  it('can damlası oyuncuya gelir ve iyileştirir; Usta her zaman bırakır', () => {
-    const w = arenaWorld(5, 'kilic', 3); until(w, () => w.phase === 'fight' && w.waveI > 0);
-    w.player.hp = 40; w.player.iframes = 60; w.drops.length = 0;
-    slay(w, w.spawnEnemy('kormos', w.player.x + 60, w.player.y, 0, true));
-    expect(w.drops.length).toBe(1); for (let i = 0; i < 60; i++) w.step(idle);
-    expect(w.drops.length).toBe(0); expect(w.player.hp).toBeGreaterThanOrEqual(40 + TUNE.drop.elite - 0.01);
+  it('öldürmek can vermez: sıradan düşman da Usta da', () => {
+    const w = arenaWorld(5, 'kilic', 3); until(w, () => w.phase === 'fight' && w.waveI > 0); w.player.hp = 40; w.player.iframes = 60;
+    for (let i = 0; i < 80; i++) slay(w, w.spawnEnemy('kormos', w.player.x + 60, w.player.y, 0, i % 4 === 0));
+    for (let i = 0; i < 60; i++) w.step(idle);
+    expect(w.player.hp).toBe(40); expect(w.events.some((e) => e.type === 'heal')).toBe(false);
   });
   it('patronun yanına sürü çıkar, patron ölünce hepsi dağılır', () => {
     for (const room of [6, 12, 18, 24]) {

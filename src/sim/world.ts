@@ -61,7 +61,6 @@ export class World {
   freeze = 0; stopBudget: number = TUNE.hitstop.budget; slowT = 0; slowScale = 1;
   immortal = false; lastHurt = '';
   streak = 0; streakT = 0; addT = 0;
-  drops: { x: number; y: number; t: number; v: number }[] = [];
   edge = 0; edgeTo = 0; dark = 0;
   ventT: number[] = [];
   boss: Enemy | null = null;
@@ -313,12 +312,11 @@ export class World {
     this.emit('offer', 0, 0, { s: this.offer.kind, flag: true });
     return true;
   }
-  /** Destan'da normal kartlara döner, pazarlıkta 25 can verir. */
+  /** Destan'da normal kartlara döner, pazarlıkta karşılıksız geçilir. */
   decline(): boolean {
     const o = this.offer;
     if (this.phase !== 'offer' || !o?.canDecline || !this.offerReq) return false;
     if (o.kind === 'fusion') { this.offer = makeOffer(this, this.offerReq, true); this.emit('offer', 0, 0, { s: 'boon' }); return true; }
-    this.heal(TUNE.reward.decline);
     this.offer = null;
     this.nextOffer();
     return true;
@@ -435,7 +433,7 @@ export class World {
     for (const e of this.enemies) { e.alive = false; this.pool.push(e); }
     this.enemies.length = 0; this.queue.length = 0; this.timers.length = 0;
     for (const l of [this.projs, this.hazards, this.zones]) for (const o of l) o.active = false;
-    this.doors = []; this.orb = null; this.springAt = null; this.boss = null; this.drops.length = 0; this.doorT = 0; this.streak = 0; this.streakT = 0;
+    this.doors = []; this.orb = null; this.springAt = null; this.boss = null; this.doorT = 0; this.streak = 0; this.streakT = 0;
     this.edge = this.edgeTo = 0; this.dark = 0; this.freeze = 0; this.slowT = 0; this.waves = [];
     for (const s of this.seats) { this.cur = s; this.clearSeat(s); }
     this.cur = this.seats[0]!;
@@ -505,27 +503,13 @@ export class World {
       this.finishFight(e.x, e.y, false);
     }
   }
-  /** Kıyım sayacı ve can damlaları. */
-  onKillStreak(e: Enemy): void {
+  /** Kıyım sayacı. */
+  onKillStreak(): void {
     if (this.phase !== 'fight') return;
     this.streak++; this.streakT = TUNE.streak.window;
     if ((TUNE.streak.steps as readonly number[]).includes(this.streak)) this.emit('streak', this.player.x, this.player.y, { v: this.streak });
-    if (e.boss || (!e.elite && !this.crng.chance(TUNE.drop.chance)) || this.drops.length >= TUNE.drop.max) return;
-    this.drops.push({ x: e.x, y: e.y, t: 0, v: e.elite ? TUNE.drop.elite : TUNE.drop.heal });
-    this.emit('drop', e.x, e.y);
   }
-  private updateDrops(dt: number): void {
-    const all = this.phase !== 'fight';
-    if (this.streakT > 0 && this.phase === 'fight') { this.streakT -= dt; if (this.streakT <= 0) this.streak = 0; }
-    for (let i = this.drops.length - 1; i >= 0; i--) {
-      const o = this.drops[i]!; let near = Infinity;
-      for (const s of this.standing) { const q = hypot(s.player.x - o.x, s.player.y - o.y); if (q < near) { near = q; this.cur = s; } }
-      const p = this.player, dx = p.x - o.x, dy = p.y - o.y, d = hypot(dx, dy) || 1;
-      o.t += dt;
-      if (o.t > 0.25 && (all || d < TUNE.drop.pull)) { const s = Math.min(d, (all ? 620 : 380) * dt); o.x += (dx / d) * s; o.y += (dy / d) * s; }
-      if (o.t > 0.25 && d < 24) { this.drops.splice(i, 1); this.heal(o.v); this.emit('dropTaken', p.x, p.y); } else if (o.t > TUNE.drop.life) this.drops.splice(i, 1);
-    }
-  }
+  private updateStreak(dt: number): void { if (this.streakT > 0 && this.phase === 'fight') { this.streakT -= dt; if (this.streakT <= 0) this.streak = 0; } }
   /** Patron dövüşü de boş kalmasın: aralıklarla yerden Çor çıkar. */
   private bossAdds(dt: number): void {
     if (this.boss!.kind === 'golge' || !this.boss!.alive) return;
@@ -559,7 +543,6 @@ export class World {
     this.pending = [];
     if (this.boss?.kind === 'golge') { this.run.shadowBeaten = true; this.pending.push({ kind: 'inherit' }); }
     if (this.stage === 'boss') {
-      this.heal(TUNE.reward.regionHeal + this.meta.regionHeal);
       const god = this.rng.weighted(this.gods, (x) => (godCount(this, x) > 0 ? TUNE.godBias : 1));
       this.pending.push({ kind: 'boon', god, bump: 0, min: 2 });
     } else {
@@ -679,7 +662,7 @@ export class World {
     updateZones(this, dt);
     this.each(() => { updateBirds(this, dt); for (const h of this.hooks.onTick) h.fn(this, h.inst, dt); }, true);
     this.updateArena(dt);
-    this.updateDrops(dt);
+    this.updateStreak(dt);
     this.updateDowned(dt);
     this.runTimers(dt);
     this.runQueue();
@@ -755,7 +738,7 @@ export class World {
       case 'offer': this.waitOffers(dt); break;
       case 'doors': {
         const s = this.springAt;
-        if (s && !s.used && this.standing.some((o) => hypot(o.player.x - s.x, o.player.y - s.y) < 62)) { s.used = true; this.each(() => this.heal(TUNE.reward.spring)); this.emit('rewardTaken', s.x, s.y, { s: 'spring' }); }
+        if (s && !s.used && this.standing.some((o) => hypot(o.player.x - s.x, o.player.y - s.y) < 62)) { s.used = true; this.each(() => this.heal(TUNE.reward.spring + this.meta.regionHeal)); this.emit('rewardTaken', s.x, s.y, { s: 'spring' }); }
         if (this.net) { this.voteDoors(dt); break; }
         if (this.phaseT > 0.25) for (const d of this.doors) if (hypot(p.x - d.x, p.y - d.y) < 44) { this.chooseDoor(d); break; }
         break;

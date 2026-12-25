@@ -42,3 +42,17 @@ describe('oda oda artan zorluk', () => {
     }
   });
 });
+describe('can nereden gelir', () => {
+  it('patrondan sonra can gelmez, pınar iyileştirir; Öz Su pınarı güçlendirir', () => {
+    for (const extra of [0, 20]) {
+      const c = cfg(3); c.meta = { ...c.meta, regionHeal: extra }; const w = new World(c); w.begin(); w.immortal = true;
+      w.debugGoto(5, 'spring'); until(w, () => w.phase === 'doors' && !!w.springAt); w.player.hp = 10; w.player.x = w.springAt!.x; w.player.y = w.springAt!.y; w.step(idle);
+      expect(w.player.hp).toBe(10 + TUNE.reward.spring + extra);
+      w.debugGoto(6, 'boss'); until(w, () => w.phase === 'fight'); w.player.hp = 20; w.player.iframes = 1e9; w.boss!.hp = 1; w.debugClear(); w.debugClear(); until(w, () => w.phase === 'offer'); expect(w.player.hp).toBe(20);
+    }
+  });
+  it('pazarlığı reddetmek can vermez', () => {
+    const w = new World(cfg(3)); w.begin(); w.debugGoto(5, 'room'); w.pending = [{ kind: 'bargain' }]; (w as unknown as { nextOffer(): void }).nextOffer(); w.player.hp = 20;
+    expect(w.offer!.kind).toBe('bargain'); expect(w.decline()).toBe(true); expect(w.player.hp).toBe(20);
+  });
+});

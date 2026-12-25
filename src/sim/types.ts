@@ -163,7 +163,7 @@ export interface SavedInst { id: string; level: number; rarity: Rarity; n: numbe
 export interface ShadowRecord { weapon: WeaponId; boons: SavedInst[]; god: GodId | null; region: number; killer: string }
 
 export interface MetaMods {
-  hp: number; rerolls: number; rarity: number; regionHeal: number; revive: number; startBoon: number;
+  hp: number; rerolls: number; rarity: number; /** Öz Su: pınarın verdiği ek can */ regionHeal: number; revive: number; startBoon: number;
 }
 /** Odadaki bir oyuncu. hw, hh: ekranının yarı genişliği ve yüksekliği, dünya birimiyle. */
 export interface SeatConfig { name: string; weapon: WeaponId; meta: MetaMods; known: string[]; hw: number; hh: number }

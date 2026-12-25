@@ -45,8 +45,6 @@ export const TUNE = {
   wave: { min: 3, alive: 34, next: 0.8, patience: 7, gap: 0.7 },
   /** Kıyım: üst üste öldürmeler hız verir. */
   streak: { window: 2.4, full: 25, atk: 0.16, move: 0.1, steps: [10, 20, 35, 55, 80] },
-  /** Can damlası: ölenlerden düşer, yaklaşınca kendiliğinden gelir. */
-  drop: { chance: 0.075, heal: 4, elite: 9, life: 9, pull: 105, max: 14 },
   /** Patronun yanına yerden çıkan sürü. */
   bossAdds: { every: 9, n: 4, cap: 8 },
   rarity: { mult: [1, 1.3, 1.7, 2.2], chance: [0.6, 0.27, 0.1, 0.03], pity: 3 },
@@ -55,7 +53,7 @@ export const TUNE = {
   fusionNeed: 2, maxFusions: 2,
   rerolls: 2,
   /** Can kapısı: azami canı kalıcı artırır (bölgeye göre) ve bu kadar iyileştirir. */ vigor: { add: [15, 20, 20, 25], heal: 25 },
-  reward: { heal: 30, ember: 14, spring: 25, decline: 25, regionHeal: 15 },
+  reward: { heal: 30, ember: 14, spring: 25 },
   meta: { base: 12, perRoom: 3, perBoss: 15, win: 60 },
   elite: { hp: 3, dmg: 1.15 },
   /** Kam asası: mermiler, bıraktıkları yıldızlar ve takımyıldız. */

@@ -3,7 +3,7 @@ import { Rng } from '../sim/rng';
 import type { Arena, Enemy } from '../sim/types';
 import type { World } from '../sim/world';
 import type { Camera } from './camera';
-import { dot, glow, ink, makeCanvas, part, put, rgba, type Ctx } from './sprites';
+import { glow, ink, makeCanvas, part, put, rgba, type Ctx } from './sprites';
 
 const SQ = TUNE.squash;
 /** Bölgenin meşale rengi ve karanlığının koyuluğu. */
@@ -106,14 +106,6 @@ export function drawTorch(c: Ctx, x: number, y0: number, region: number, t: numb
   c.globalCompositeOperation = 'lighter';
   for (let j = 0; j < 3; j++) { const q = (t * 1.7 + j * 0.333 + i * 0.37) % 1; glow(c, x + Math.sin(j * 2.3 + t * 4 + i) * 6 * (1 - q), y - 42 - q * 30, 17 * (1 - q) + 3, j % 3 ? col : '#fff0c8', 0.8 * (1 - q * 0.5)); }
   c.globalCompositeOperation = 'source-over';
-}
-
-/** Can damlası. */
-export function drawDrop(c: Ctx, x: number, y0: number, t: number, big: boolean, fade: number): void {
-  const y = y0 * SQ, h = 12 + Math.sin(t * 5) * 3, s = big ? 1.4 : 1;
-  c.globalAlpha = fade; c.fillStyle = 'rgba(2,1,4,.5)'; c.beginPath(); c.ellipse(x, y, 7 * s, 3 * s, 0, 0, 6.284); c.fill();
-  c.globalCompositeOperation = 'lighter'; glow(c, x, y - h, 26 * s, '#ff2a3a', 0.85); c.globalCompositeOperation = 'source-over';
-  dot(c, x, y - h, 5.4 * s, '#c81428'); dot(c, x - 1.6 * s, y - h - 1.6 * s, 1.9 * s, '#ffd0c8'); c.globalAlpha = 1;
 }
 
 /** Karanlıkta parlayan gözler: [yükseklik, aralık, öne kayma, renk]. */

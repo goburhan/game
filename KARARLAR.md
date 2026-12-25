@@ -25,7 +25,7 @@ Tasarım belgesindeki sayıların yerine, istek üzerine bunlar geçerli.
 - Düşman canları düştü, hızları arttı: tek tek zayıf, birlikte tehlikeliler.
 - İki yeni yaratık: beşer beşer çıkan Çor ve devrilince içinden iki Çor çıkan Hortlak. Patronların yanına da aralıklarla Çor çıkar; Gölge düellosu bire bir kalır.
 - Kıyım serisi: ara vermeden öldürdükçe saldırı en çok %16, yürüyüş %10 hızlanır; 2,4 saniye öldürmezsen söner.
-- Can damlası: ölenlerin %7,5’i 4 can bırakır, Ustalar her zaman 9 can. Kalabalığın artan hasarını dengeler.
+- Öldürülen düşmanlar can bırakmaz (can damlası istek üzerine kaldırıldı). Can yalnızca “can yenile” kapısından (30), azami can kapısından (25) ve pınardan (25) gelir. Bölge geçişindeki ve pazarlığı reddedince gelen iyileşme de kaldırıldı; Öz Su artık pınarı güçlendirir. Oyuncunun kartla seçtiği iyileşmeler durur: Büyük Sürü, Can Suyu ve “Kalbin” pazarlığı.
 - Yürüyüş %15, saldırı %20 hızlandı; atılma daha uzun ve çabuk doluyor. Vuruş duraksaması kısaldı, kalabalıkta oyunu ağırlaştırmasın diye.
 - Karanlık, küçük bir ışık haritasıyla yapılır: oyuncu, mangal, tehlike alanı, mermi ve efektler karanlığı deler. Tehlikeler ve düşman gözleri her zaman görünür.
 - Kan, kül ve kemik izleri tek tuvale basılır; oda bitene kadar kalır.
